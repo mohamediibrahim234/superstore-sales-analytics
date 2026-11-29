@@ -3,6 +3,8 @@
 End-to-end analysis of the **Sample – Superstore** dataset (US retail, 2014–2017):
 raw CSV → cleaned data → star-schema model → 7-page **Power BI** dashboard ("Superstore Midnight" design), plus a bonus web dashboard.
 
+![Home page](04_Docs/Screenshots/00_Home.png)
+
 ## Open the dashboard
 
 1. Double-click **`02_Power_BI/Superstore.pbip`** (Power BI Desktop).
@@ -26,6 +28,26 @@ raw CSV → cleaned data → star-schema model → 7-page **Power BI** dashboard
 
 All pages share 4 synced slicers (Year, Region, Segment, Category). KPI cards never show *(Blank)*: they fall back to `0`, "No sales" or "No prior year".
 
+## Screenshots
+
+### Executive Overview
+![Executive Overview](04_Docs/Screenshots/01_Executive_Overview.png)
+
+### Sales Trends
+![Sales Trends](04_Docs/Screenshots/02_Sales_Trends.png)
+
+### Products
+![Products](04_Docs/Screenshots/03_Products.png)
+
+### Customers
+![Customers](04_Docs/Screenshots/04_Customers.png)
+
+### Geography
+![Geography](04_Docs/Screenshots/05_Geography.png)
+
+### Discounts & Shipping
+![Discounts & Shipping](04_Docs/Screenshots/06_Discounts_Shipping.png)
+
 ## Folder map
 
 ```
@@ -40,7 +62,7 @@ Superstore Sales Analytics/
 │   ├── Superstore.SemanticModel/       tables, relationships, 57 DAX measures
 │   └── Assets/  Theme/ (JSON themes)  Backgrounds/ (page backgrounds, PNG)
 ├── 03_Web_Dashboard/   index.html + data.js  (open in any browser, no install)
-├── 04_Docs/            Data_Model.md · DAX_Measures.dax · Manual_Build_Guide.md
+├── 04_Docs/            Data_Model.md · DAX_Measures.dax · Manual_Build_Guide.md · Screenshots/
 ├── 05_Scripts/         Node.js scripts that rebuild data & assets
 └── _Archive/           earlier files kept locally (not in the repo)
 ```
