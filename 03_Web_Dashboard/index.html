@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Superstore Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script src="data.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f4f5f2; --surface:#fcfcfb; --surface-2:#f0efec; --side:#0f1b2d; --side-ink:#c9d3e3; --side-active:#1d2d47;
+  --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781; --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,.09);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948;
+  --pos:#2a78d6; --neg:#d03b3b; --mid:#f0efec; --good:#006300; --bad:#d03b3b; --accent:#2a78d6;
+  --seq0:#e8f1fc; --seq1:#9ec5f4; --seq2:#3987e5; --seq3:#1c5cab; --seq4:#0d366b;
+  --shadow:0 1px 2px rgba(15,27,45,.04),0 4px 16px rgba(15,27,45,.05);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --page:#0d0d0d; --surface:#1a1a19; --surface-2:#232321; --side:#0a0f18; --side-ink:#aab4c4; --side-active:#16223a;
+  --ink:#f0efec; --ink-2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.09);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+  --pos:#3987e5; --neg:#e66767; --mid:#383835; --good:#0ca30c; --bad:#e66767; --accent:#3987e5;
+  --seq0:#1f2a3a; --seq1:#184f95; --seq2:#2a78d6; --seq3:#6da7ec; --seq4:#cde2fb; --shadow:none;}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --page:#0d0d0d; --surface:#1a1a19; --surface-2:#232321; --side:#0a0f18; --side-ink:#aab4c4; --side-active:#16223a;
+  --ink:#f0efec; --ink-2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.09);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+  --pos:#3987e5; --neg:#e66767; --mid:#383835; --good:#0ca30c; --bad:#e66767; --accent:#3987e5;
+  --seq0:#1f2a3a; --seq1:#184f95; --seq2:#2a78d6; --seq3:#6da7ec; --seq4:#cde2fb; --shadow:none;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;min-height:100vh}
+/* Sidebar */
+aside{width:236px;flex:none;background:var(--side);color:var(--side-ink);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:20px 12px}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 10px 22px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2a78d6,#1baf7a);display:grid;place-items:center;color:#fff;font-weight:700}
+.brand b{color:#fff;font-size:15px;display:block}.brand small{font-size:11.5px;opacity:.7}
+nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:8px;color:var(--side-ink);text-decoration:none;font-weight:500;margin-bottom:2px;cursor:pointer}
+nav a svg{width:18px;height:18px;flex:none;opacity:.85}
+nav a:hover{background:rgba(255,255,255,.05);color:#fff}
+nav a.active{background:var(--side-active);color:#fff;box-shadow:inset 3px 0 0 #3987e5}
+nav .sec{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.5;padding:14px 12px 6px}
+.side-foot{margin-top:auto;font-size:11.5px;opacity:.6;padding:10px 12px;line-height:1.5}
+/* Main */
+main{flex:1;min-width:0;padding:22px 28px 40px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.top h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.top p{margin:3px 0 0;color:var(--ink-2)}
+.theme{border:1px solid var(--border);background:var(--surface);color:var(--ink-2);border-radius:8px;padding:7px 11px;cursor:pointer;font:inherit;font-size:13px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:18px 0 16px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
+.filters label{display:flex;flex-direction:column;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;gap:4px}
+.filters select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface-2);border:1px solid var(--border);border-radius:7px;padding:6px 28px 6px 10px;min-width:140px}
+.filters .reset{margin-left:auto;font:inherit;font-size:13px;border:0;background:none;color:var(--accent);cursor:pointer;padding:7px 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-self:center}
+.chip{font-size:12px;background:var(--surface-2);border-radius:20px;padding:3px 10px;color:var(--ink-2)}
+/* Story */
+.story{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:12px;padding:14px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.story .ic{width:30px;height:30px;border-radius:8px;background:color-mix(in srgb,var(--accent) 14%,transparent);display:grid;place-items:center;color:var(--accent)}
+.story h3{margin:0 0 4px;font-size:14px}
+.story ul{margin:0;padding-left:18px;color:var(--ink-2)}.story li{margin:2px 0}.story b{color:var(--ink)}
+/* Grid */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+.card h4{margin:0;font-size:14px}.card .sub{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+.chart{width:100%;height:300px}.chart.tall{height:380px}.chart.short{height:240px}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px 10px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi .l{font-size:12px;color:var(--ink-2);font-weight:500}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:2px 0}
+.kpi .d{font-size:12px;color:var(--muted)}.kpi .d .up{color:var(--good);font-weight:600}.kpi .d .down{color:var(--bad);font-weight:600}
+.kpi svg{display:block;width:100%;height:30px;margin-top:6px}
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--grid)}
+td{padding:7px 8px;border-bottom:1px solid var(--grid);color:var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+td .bar{height:6px;border-radius:3px;background:var(--s1);margin-top:4px}
+.neg{color:var(--bad)}.pos{color:var(--good)}
+.tag{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.page{display:none}.page.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:8px;padding:2px;gap:2px;float:right}
+.seg button{border:0;background:none;font:inherit;font-size:12.5px;color:var(--ink-2);padding:4px 10px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.15);display:none;z-index:9}
+.legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend .ramp{height:8px;width:160px;border-radius:4px}
+.dq{display:flex;gap:10px;align-items:center}.dq .ok{color:var(--good)}.dq .fx{color:var(--s2)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.flow .st{flex:1;min-width:150px;background:var(--surface-2);border-radius:10px;padding:12px}
+.flow .st b{display:block;margin-bottom:3px}.flow .st span{color:var(--ink-2);font-size:12.5px}
+.flow .ar{align-self:center;color:var(--muted);font-size:18px}
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.c3,.c4,.c5{grid-column:span 6}.c7,.c8{grid-column:span 12}}
+@media (max-width:820px){body{flex-direction:column}aside{width:100%;height:auto;position:static;padding:12px}nav{display:flex;overflow-x:auto;gap:4px}nav .sec,.side-foot{display:none}nav a{white-space:nowrap}
+  main{padding:16px}.kpis{grid-template-columns:repeat(2,1fr)}.grid>*{grid-column:span 12!important}.filters select{min-width:0;width:100%}.filters label{flex:1 1 40%}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><div class="logo">S</div><div><b>Superstore</b><small>Sales Analytics 2014–2017</small></div></div>
+  <nav id="nav">
+    <div class="sec">Story</div>
+    <a data-p="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Executive Overview</a>
+    <a data-p="trends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Sales Trends</a>
+    <a data-p="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>Products</a>
+    <a data-p="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 010 8M22 21c0-3-2-5-4-5.6"/></svg>Customers</a>
+    <a data-p="geo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-12a7 7 0 0114 0c0 6-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Geography</a>
+    <a data-p="ops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="14" height="10" rx="1"/><path d="M15 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Shipping &amp; Discounts</a>
+    <div class="sec">Project</div>
+    <a data-p="model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Data Model &amp; Quality</a>
+  </nav>
+  <div class="side-foot" id="foot"></div>
+</aside>
+
+<main>
+  <div class="top">
+    <div><h1 id="title">Executive Overview</h1><p id="subtitle"></p></div>
+    <button class="theme" id="themeBtn">◐ Theme</button>
+  </div>
+
+  <div class="filters" id="filters">
+    <label>Year<select id="fYear"></select></label>
+    <label>Region<select id="fRegion"></select></label>
+    <label>Segment<select id="fSegment"></select></label>
+    <label>Category<select id="fCategory"></select></label>
+    <div class="chips" id="chips"></div>
+    <button class="reset" id="reset">Reset filters</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section class="page active" id="p-overview">
+    <div class="story" id="story-overview"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid">
+      <div class="card c8"><h4>Monthly sales and profit</h4><div class="sub">Both in US$ on one axis · hover for monthly detail</div><div class="chart" id="ov-trend"></div></div>
+      <div class="card c4"><h4>Sales mix by segment</h4><div class="sub">Share of revenue · click a bar to filter</div><div class="chart" id="ov-seg"></div></div>
+      <div class="card c4"><h4>Category performance</h4><div class="sub">Sales vs profit · click to filter</div><div class="chart" id="ov-cat"></div></div>
+      <div class="card c4"><h4>Region performance</h4><div class="sub">Sales, with profit margin label</div><div class="chart" id="ov-reg"></div></div>
+      <div class="card c4"><h4>Top 5 sub-categories by profit</h4><div class="sub">And the biggest drag</div><div id="ov-top"></div></div>
+    </div>
+  </section>
+
+  <!-- TRENDS -->
+  <section class="page" id="p-trends">
+    <div class="story" id="story-trends"></div>
+    <div class="grid">
+      <div class="card c5"><h4>Annual sales and growth</h4><div class="sub">Year-over-year % change labeled</div><div class="chart" id="tr-year"></div></div>
+      <div class="card c7"><h4>Cumulative sales by year</h4><div class="sub">Year-to-date running total — how each year paced</div><div class="chart" id="tr-ytd"></div></div>
+      <div class="card c7"><h4>Seasonality heatmap</h4><div class="sub">Sales by month × year — darker = higher</div><div class="chart" id="tr-heat"></div></div>
+      <div class="card c5"><h4>Profit margin by quarter</h4><div class="sub">Profit ÷ Sales</div><div class="chart" id="tr-margin"></div></div>
+      <div class="card c6"><h4>Orders by weekday</h4><div class="sub">Distinct orders placed</div><div class="chart short" id="tr-wd"></div></div>
+      <div class="card c6"><h4>Average order value by quarter</h4><div class="sub">Sales ÷ distinct orders</div><div class="chart short" id="tr-aov"></div></div>
+    </div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section class="page" id="p-products">
+    <div class="story" id="story-products"></div>
+    <div class="grid">
+      <div class="card c6"><h4>Sales by sub-category</h4><div class="sub">Ranked, colored by category</div><div class="chart tall" id="pr-sales"></div></div>
+      <div class="card c6"><h4>Profit by sub-category</h4><div class="sub">Blue = profit, red = loss</div><div class="chart tall" id="pr-profit"></div></div>
+      <div class="card c7"><h4>Discount vs profit margin</h4><div class="sub">Each bubble is a sub-category · size = sales</div><div class="chart tall" id="pr-scatter"></div></div>
+      <div class="card c5"><h4>Product hierarchy</h4><div class="sub">Category → sub-category share of sales</div><div class="chart tall" id="pr-tree"></div></div>
+      <div class="card c6"><h4>Top 10 products by sales</h4><div id="pr-top"></div></div>
+      <div class="card c6"><h4>Top 10 loss-making products</h4><div id="pr-loss"></div></div>
+    </div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section class="page" id="p-customers">
+    <div class="story" id="story-customers"></div>
+    <div class="kpis" id="ckpis" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="grid">
+      <div class="card c6"><h4>Customer concentration (Pareto)</h4><div class="sub">Cumulative % of sales vs % of customers</div><div class="chart" id="cu-pareto"></div></div>
+      <div class="card c6"><h4>New vs returning customers</h4><div class="sub">Customers active each year, split by first-purchase year</div><div class="chart" id="cu-new"></div></div>
+      <div class="card c5"><h4>Segment comparison</h4><div class="sub">Profit margin by customer segment</div><div class="chart" id="cu-seg"></div></div>
+      <div class="card c7"><h4>Order frequency</h4><div class="sub">Number of customers by orders placed</div><div class="chart" id="cu-freq"></div></div>
+      <div class="card c12"><h4>Top 10 customers</h4><div id="cu-top"></div></div>
+    </div>
+  </section>
+
+  <!-- GEO -->
+  <section class="page" id="p-geo">
+    <div class="story" id="story-geo"></div>
+    <div class="grid">
+      <div class="card c8"><h4>Performance by state <span class="seg" id="mapMetric"><button data-m="sales" class="on">Sales</button><button data-m="profit">Profit</button><button data-m="margin">Margin</button></span></h4><div class="sub">Tile map — each square is one state · hover for details</div><div id="map"></div><div class="legend" id="mapLegend"></div></div>
+      <div class="card c4"><h4>Region × category margin</h4><div class="sub">Profit margin — red = losing money</div><div class="chart" id="geo-matrix"></div></div>
+      <div class="card c6"><h4>Top 10 states by sales</h4><div class="chart" id="geo-top"></div></div>
+      <div class="card c6"><h4>10 states losing the most</h4><div class="chart" id="geo-loss"></div></div>
+      <div class="card c12"><h4>Top 10 cities</h4><div id="geo-cities"></div></div>
+    </div>
+  </section>
+
+  <!-- OPS -->
+  <section class="page" id="p-ops">
+    <div class="story" id="story-ops"></div>
+    <div class="grid">
+      <div class="card c6"><h4>Profit margin by discount level</h4><div class="sub">The single biggest driver of losses</div><div class="chart" id="op-disc"></div></div>
+      <div class="card c6"><h4>Sales by discount level</h4><div class="sub">How much revenue is sold at each discount</div><div class="chart" id="op-discs"></div></div>
+      <div class="card c4"><h4>Orders by ship mode</h4><div class="sub">Distinct orders</div><div class="chart" id="op-mode"></div></div>
+      <div class="card c4"><h4>Average days to ship</h4><div class="sub">Order date → ship date</div><div class="chart" id="op-days"></div></div>
+      <div class="card c4"><h4>Ship-day distribution</h4><div class="sub">Line items by mode × days</div><div class="chart" id="op-heat"></div></div>
+    </div>
+  </section>
+
+  <!-- MODEL -->
+  <section class="page" id="p-model">
+    <div class="grid">
+      <div class="card c12"><h4>Project pipeline</h4><div class="sub">From raw export to analysis</div>
+        <div class="flow">
+          <div class="st"><b>1 · Raw data</b><span>Sample - Superstore.csv · 9,994 rows × 21 columns, Windows-1252</span></div><div class="ar">→</div>
+          <div class="st"><b>2 · Clean</b><span>05_Scripts/clean_and_model.js — encoding, duplicates, zip codes, types, keys</span></div><div class="ar">→</div>
+          <div class="st"><b>3 · Model</b><span>Star schema: 1 fact + 5 dimensions in 01_Data/Model/</span></div><div class="ar">→</div>
+          <div class="st"><b>4 · Analyze</b><span>This dashboard + Power BI (DAX measures in 04_Docs)</span></div>
+        </div>
+      </div>
+      <div class="card c12"><h4>Star schema &amp; relationships</h4><div class="sub">All relationships are one-to-many (1 → *), single-direction filtering from dimension to fact</div><div id="schema"></div></div>
+      <div class="card c6"><h4>Cleaning log</h4><div class="sub">Every change made to the raw file</div><div id="dq"></div></div>
+      <div class="card c6"><h4>Relationships</h4><div class="sub">Power BI model definition</div><div id="rels"></div></div>
+    </div>
+  </section>
+</main>
+<div id="tip"></div>
+
+<script>
+const D = window.SUPERSTORE;
+const $ = s => document.querySelector(s);
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const CATS = ['Furniture','Office Supplies','Technology'];
+const REGIONS = ['Central','East','South','West'];
+const SHIP = ['Same Day','First Class','Second Class','Standard Class'];
+// ---- precompute per-row date parts ----
+const base = Date.UTC(2014,0,1);
+const R = D.rows.map(r => { const dt = new Date(base + r[1]*864e5); return { o:r[0], y:dt.getUTCFullYear(), m:dt.getUTCMonth(), wd:(dt.getUTCDay()+6)%7, sd:r[2], sm:D.ship[r[3]], c:r[4], seg:D.segs[D.cust[r[4]][1]], g:r[5], st:D.geo[r[5]][1], city:D.geo[r[5]][0], reg:D.geo[r[5]][2], p:r[6], cat:D.prod[r[6]][1], sub:D.prod[r[6]][2], s:r[7], q:r[8], d:r[9], pr:r[10] }; });
+const YEARS = [2014,2015,2016,2017];
+
+// ---- state ----
+const F = { year:'All', region:'All', segment:'All', category:'All' };
+let page = 'overview', mapMetric = 'sales';
+const charts = {};
+
+// ---- helpers ----
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const S = () => ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'].map(css);
+const catColor = c => css(['--s1','--s2','--s3'][CATS.indexOf(c)]);
+const money = (v, d=1) => { const a = Math.abs(v), sg = v<0?'−':''; return sg + '$' + (a>=1e6 ? (a/1e6).toFixed(d)+'M' : a>=1e3 ? (a/1e3).toFixed(a>=1e5?0:d)+'K' : a.toFixed(0)); };
+const num = v => Math.round(v).toLocaleString('en-US');
+const pct = (v, d=1) => (v*100).toFixed(d) + '%';
+const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+function agg(rows, key) { const m = new Map(); for (const r of rows) { const k = key(r); let a = m.get(k); if (!a) m.set(k, a = { k, s:0, pr:0, q:0, n:0, d:0, o:new Set(), c:new Set() }); a.s += r.s; a.pr += r.pr; a.q += r.q; a.n++; a.d += r.d; a.o.add(r.o); a.c.add(r.c); } return m; }
+function tot(rows) { const o = new Set(), c = new Set(); let s=0, pr=0, q=0; for (const r of rows) { s+=r.s; pr+=r.pr; q+=r.q; o.add(r.o); c.add(r.c); } return { s, pr, q, o:o.size, c:c.size, m: s ? pr/s : 0, aov: o.size ? s/o.size : 0 }; }
+const filt = (skipYear) => R.filter(r => (skipYear || F.year==='All' || r.y==+F.year) && (F.region==='All'||r.reg===F.region) && (F.segment==='All'||r.seg===F.segment) && (F.category==='All'||r.cat===F.category));
+function mix(a, b, t) { const p = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)); const A=p(a), B=p(b); return '#'+A.map((x,i)=>Math.round(x+(B[i]-x)*t).toString(16).padStart(2,'0')).join(''); }
+function seqColor(t) { const st = ['--seq0','--seq1','--seq2','--seq3','--seq4'].map(css); t = Math.max(0, Math.min(1, t))*4; const i = Math.min(3, Math.floor(t)); return mix(st[i], st[i+1], t-i); }
+function divColor(t) { t = Math.max(-1, Math.min(1, t)); return t >= 0 ? mix(css('--mid'), css('--pos'), t) : mix(css('--mid'), css('--neg'), -t); }
+
+// ---- chart base ----
+function base0() {
+  const ink2 = css('--ink-2'), muted = css('--muted'), grid = css('--grid'), axis = css('--axis');
+  return { animationDuration: 500, textStyle:{ fontFamily:'system-ui,-apple-system,"Segoe UI",sans-serif', color:ink2 },
+    grid:{ left:8, right:16, top:28, bottom:8, containLabel:true },
+    tooltip:{ backgroundColor:css('--surface'), borderColor:css('--border'), textStyle:{ color:css('--ink'), fontSize:12.5 }, extraCssText:'box-shadow:0 6px 20px rgba(0,0,0,.15);border-radius:8px;' },
+    legend:{ top:0, left:0, icon:'roundRect', itemWidth:10, itemHeight:10, textStyle:{ color:ink2, fontSize:12 } },
+    _ax:{ axisLine:{ lineStyle:{ color:axis } }, axisTick:{ show:false }, axisLabel:{ color:muted, fontSize:11.5 }, splitLine:{ lineStyle:{ color:grid } } } };
+}
+const ax = (o, b) => Object.assign({}, b._ax, o, { axisLabel: Object.assign({}, b._ax.axisLabel, o.axisLabel||{}) });
+function draw(id, opt, onClick) {
+  const el = document.getElementById(id); if (!el) return;
+  let ch = charts[id]; if (!ch || ch.isDisposed()) { ch = charts[id] = echarts.init(el, null, { renderer:'svg' }); }
+  delete opt._ax; ch.setOption(opt, true); ch.off('click'); if (onClick) ch.on('click', onClick);
+}
+const barEnd = (h) => h ? [0,4,4,0] : [4,4,0,0];
+
+// ---- filters ----
+function fillSel(id, vals) { $(id).innerHTML = ['All', ...vals].map(v => `<option>${v}</option>`).join(''); }
+fillSel('#fYear', YEARS); fillSel('#fRegion', REGIONS); fillSel('#fSegment', D.segs); fillSel('#fCategory', CATS);
+[['#fYear','year'],['#fRegion','region'],['#fSegment','segment'],['#fCategory','category']].forEach(([id,k]) => $(id).onchange = e => { F[k] = e.target.value; render(); });
+$('#reset').onclick = () => { Object.keys(F).forEach(k => F[k] = 'All'); render(); };
+function setF(k, v) { F[k] = F[k] === v ? 'All' : v; render(); }
+function syncFilters() { $('#fYear').value = F.year; $('#fRegion').value = F.region; $('#fSegment').value = F.segment; $('#fCategory').value = F.category;
+  const act = Object.entries(F).filter(([k,v]) => v!=='All'); $('#chips').innerHTML = act.length ? act.map(([k,v]) => `<span class="chip">${k}: ${v}</span>`).join('') : '<span class="chip">Showing all data</span>'; }
+
+// ---- nav ----
+const TITLES = { overview:['Executive Overview','How the business performed — the headline numbers'], trends:['Sales Trends','Growth, seasonality and pacing over four years'], products:['Products','What sells, what earns, and what loses money'], customers:['Customers','Who buys, how often, and how concentrated revenue is'], geo:['Geography','Where revenue and profit come from'], ops:['Shipping & Discounts','How discounting and fulfilment drive profitability'], model:['Data Model & Quality','How the data was cleaned and modeled'] };
+document.querySelectorAll('#nav a').forEach(a => a.onclick = () => { page = a.dataset.p; document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('active', x===a)); document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'p-'+page)); render(); window.scrollTo(0,0); });
+$('#themeBtn').onclick = () => { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; document.documentElement.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem('ss-theme', document.documentElement.dataset.theme); } catch(e){} render(); };
+try { const t = localStorage.getItem('ss-theme'); if (t) document.documentElement.dataset.theme = t; } catch(e){}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+$('#foot').innerHTML = `${num(D.counts.fact)} line items · ${num(D.counts.orders)} orders<br>${num(D.counts.customers)} customers · ${D.counts.products.toLocaleString()} products<br>Data refreshed ${D.generated}`;
+
+function story(id, title, items) { $('#'+id).innerHTML = `<div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/></svg></div><div><h3>${title}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`; }
+function delta(cur, prev, isPct) { if (prev == null || !isFinite(prev) || prev === 0) return ''; const d = isPct ? cur - prev : (cur - prev)/Math.abs(prev); const up = d >= 0; return `<span class="${up?'up':'down'}">${up?'▲':'▼'} ${isPct ? (Math.abs(d)*100).toFixed(1)+' pts' : pct(Math.abs(d))}</span>`; }
+function spark(vals, color) { if (vals.length < 2) return ''; const mn = Math.min(...vals), mx = Math.max(...vals), w = 200, h = 30; const pts = vals.map((v,i) => `${(i/(vals.length-1)*w).toFixed(1)},${(h-2-(mx===mn?0.5:(v-mn)/(mx-mn))*(h-4)).toFixed(1)}`).join(' '); return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; }
+
+// ================= PAGES =================
+function renderOverview() {
+  const rows = filt(), t = tot(rows), all = filt(true);
+  const cy = F.year === 'All' ? 2017 : +F.year, py = cy - 1;
+  const tc = tot(all.filter(r => r.y===cy)), tp = tot(all.filter(r => r.y===py));
+  const hasPrev = py >= 2014;
+  const months = []; const mm = agg(rows, r => r.y*12+r.m); [...mm.keys()].sort((a,b)=>a-b).forEach(k => months.push(mm.get(k)));
+  const k = [
+    ['Total Sales', money(t.s,2), delta(tc.s, tp.s), months.map(x=>x.s)],
+    ['Total Profit', money(t.pr,1), delta(tc.pr, tp.pr), months.map(x=>x.pr)],
+    ['Profit Margin', pct(t.m), delta(tc.m, tp.m, true), months.map(x=>x.pr/x.s)],
+    ['Orders', num(t.o), delta(tc.o, tp.o), months.map(x=>x.o.size)],
+    ['Customers', num(t.c), delta(tc.c, tp.c), months.map(x=>x.c.size)],
+    ['Avg Order Value', money(t.aov,0).replace('K','K'), delta(tc.aov, tp.aov), months.map(x=>x.s/x.o.size)] ];
+  $('#kpis').innerHTML = k.map(([l,v,d,sp]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${hasPrev && d ? d+` ${cy} vs ${py}` : (F.year==='All'?'4-year total':'first year in data')}</div>${spark(sp, css('--s1'))}</div>`).join('');
+
+  const b = base0();
+  draw('ov-trend', { ...b, tooltip:{ ...b.tooltip, trigger:'axis', valueFormatter: v => money(v,1) }, legend:{ ...b.legend, data:['Sales','Profit'] },
+    xAxis: ax({ type:'category', boundaryGap:false, data: months.map(x => MON[x.k%12]+' '+String(Math.floor(x.k/12)).slice(2)) }, b),
+    yAxis: ax({ type:'value', axisLabel:{ formatter: v => money(v,0) } }, b),
+    series:[ { name:'Sales', type:'line', data:months.map(x=>+x.s.toFixed(0)), smooth:.3, showSymbol:false, lineStyle:{ width:2 }, color:css('--s1'), areaStyle:{ opacity:.12 } },
+             { name:'Profit', type:'line', data:months.map(x=>+x.pr.toFixed(0)), smooth:.3, showSymbol:false, lineStyle:{ width:2 }, color:css('--s2') } ] });
+
+  const sg = agg(rows, r=>r.seg), segs = D.segs.map(s => sg.get(s) || { s:0, pr:0 });
+  draw('ov-seg', { ...b, tooltip:{ ...b.tooltip, formatter: p => `<b>${p.name}</b><br>Sales ${money(segs[p.dataIndex].s)} (${pct(segs[p.dataIndex].s/t.s)})<br>Margin ${pct(segs[p.dataIndex].pr/segs[p.dataIndex].s||0)}` },
+    xAxis: ax({ type:'category', data:D.segs }, b), yAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ type:'bar', barWidth:'46%', data:segs.map((x,i) => ({ value:+x.s.toFixed(0), itemStyle:{ color:S()[i], borderRadius:barEnd(), opacity: F.segment==='All'||F.segment===D.segs[i]?1:.3 } })),
+      label:{ show:true, position:'top', color:css('--ink-2'), fontSize:12, formatter: p => pct(segs[p.dataIndex].s/(t.s||1),0) } }] }, p => setF('segment', p.name));
+
+  const cg = agg(rows, r=>r.cat), cats = CATS.map(c => cg.get(c) || { s:0, pr:0 });
+  draw('ov-cat', { ...b, legend:{ ...b.legend, data:['Sales','Profit'] }, tooltip:{ ...b.tooltip, trigger:'axis', valueFormatter: v=>money(v,1) },
+    xAxis: ax({ type:'category', data:CATS }, b), yAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ name:'Sales', type:'bar', barGap:'12%', barWidth:'28%', color:css('--s1'), itemStyle:{ borderRadius:barEnd() }, data:cats.map(x=>+x.s.toFixed(0)) },
+            { name:'Profit', type:'bar', barWidth:'28%', color:css('--s2'), itemStyle:{ borderRadius:barEnd() }, data:cats.map(x=>+x.pr.toFixed(0)),
+              label:{ show:true, position:'top', color:css('--ink-2'), fontSize:11.5, formatter: p => pct(cats[p.dataIndex].pr/(cats[p.dataIndex].s||1),0)+' margin' } }] }, p => setF('category', p.name));
+
+  const rg = agg(rows, r=>r.reg), regs = REGIONS.map(x => ({ n:x, ...(rg.get(x) || { s:0, pr:0 }) })).sort((a,b)=>a.s-b.s);
+  draw('ov-reg', { ...b, grid:{ ...b.grid, right:70 }, tooltip:{ ...b.tooltip, formatter: p => { const x = regs[p.dataIndex]; return `<b>${x.n}</b><br>Sales ${money(x.s)}<br>Profit ${money(x.pr)}<br>Margin ${pct(x.pr/x.s||0)}`; } },
+    yAxis: ax({ type:'category', data:regs.map(x=>x.n) }, b), xAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ type:'bar', barWidth:'52%', data:regs.map(x => ({ value:+x.s.toFixed(0), itemStyle:{ color:css('--s1'), borderRadius:barEnd(1), opacity:F.region==='All'||F.region===x.n?1:.3 } })),
+      label:{ show:true, position:'right', color:css('--ink-2'), fontSize:12, formatter: p => `${money(p.value,0)} · ${pct(regs[p.dataIndex].pr/(regs[p.dataIndex].s||1),0)}` } }] }, p => setF('region', p.name));
+
+  const sub = [...agg(rows, r=>r.sub).values()].sort((a,b)=>b.pr-a.pr);
+  const top = sub.slice(0,5), worst = sub[sub.length-1]; const mx = Math.max(...top.map(x=>x.pr), 1);
+  $('#ov-top').innerHTML = `<table><tr><th>Sub-category</th><th class="n">Profit</th><th class="n">Margin</th></tr>${top.map(x=>`<tr><td>${x.k}<div class="bar" style="width:${x.pr/mx*100}%"></div></td><td class="n">${money(x.pr)}</td><td class="n">${pct(x.pr/x.s)}</td></tr>`).join('')}
+    ${worst && worst.pr < 0 ? `<tr><td><b class="neg">▼ ${worst.k}</b> <span style="color:var(--muted)">(biggest loss)</span></td><td class="n neg">${money(worst.pr)}</td><td class="n neg">${pct(worst.pr/worst.s)}</td></tr>` : ''}</table>`;
+
+  const bestReg = [...regs].sort((a,b)=>b.pr-a.pr)[0], bestCat = [...CATS.map((c,i)=>({c,...cats[i]}))].sort((a,b)=>b.pr-a.pr)[0];
+  const ys = YEARS.map(y => tot(all.filter(r=>r.y===y)).s); const cagr = ys[0] ? Math.pow(ys[3]/ys[0], 1/3) - 1 : 0;
+  story('story-overview', 'The story in brief', [
+    `The store sold <b>${money(t.s,2)}</b> across <b>${num(t.o)}</b> orders and kept <b>${money(t.pr)}</b> as profit — a <b>${pct(t.m)}</b> margin.`,
+    F.year==='All' ? `Revenue grew from <b>${money(ys[0])}</b> in 2014 to <b>${money(ys[3])}</b> in 2017 — a <b>${pct(cagr)}</b> compound annual growth rate.` : hasPrev ? `${cy} sales were <b>${money(tc.s)}</b>, ${tc.s>=tp.s?'up':'down'} <b>${pct(Math.abs(tc.s/tp.s-1))}</b> on ${py}.` : `${cy} is the first year in the data — the baseline for everything that follows.`,
+    bestCat ? `<b>${bestCat.c}</b> is the profit engine (${money(bestCat.pr)}); <b>${bestReg.n}</b> is the most profitable region at ${pct(bestReg.pr/bestReg.s)} margin.` : '',
+    worst && worst.pr < 0 ? `Watch-out: <b>${worst.k}</b> lost <b>${money(worst.pr)}</b> — heavy discounting is the main cause (see Shipping &amp; Discounts).` : 'Every sub-category is profitable in this selection.' ].filter(Boolean));
+}
+
+function renderTrends() {
+  const rows = filt(), all = filt(true), b = base0();
+  const ya = YEARS.map(y => tot(all.filter(r=>r.y===y)));
+  draw('tr-year', { ...b, tooltip:{ ...b.tooltip, formatter: p => `<b>${p.name}</b><br>Sales ${money(ya[p.dataIndex].s,2)}<br>Profit ${money(ya[p.dataIndex].pr)}<br>Orders ${num(ya[p.dataIndex].o)}` },
+    xAxis: ax({ type:'category', data:YEARS }, b), yAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ type:'bar', barWidth:'50%', data: ya.map((x,i) => ({ value:+x.s.toFixed(0), itemStyle:{ color:css('--s1'), borderRadius:barEnd(), opacity: F.year==='All'||+F.year===YEARS[i]?1:.3 } })),
+      label:{ show:true, position:'top', fontSize:12, color:css('--ink-2'), formatter: p => p.dataIndex ? `${ya[p.dataIndex].s>=ya[p.dataIndex-1].s?'+':''}${pct(ya[p.dataIndex].s/ya[p.dataIndex-1].s-1,1)}` : money(p.value,0) } }] }, p => setF('year', String(p.name)));
+
+  const ytd = YEARS.map(y => { const m = agg(all.filter(r=>r.y===y), r=>r.m); let c = 0; return MON.map((_,i) => +(c += (m.get(i)?.s||0)).toFixed(0)); });
+  draw('tr-ytd', { ...b, grid:{ ...b.grid, right:60 }, legend:{ ...b.legend, data:YEARS.map(String) }, tooltip:{ ...b.tooltip, trigger:'axis', valueFormatter: v=>money(v,1) },
+    xAxis: ax({ type:'category', boundaryGap:false, data:MON }, b), yAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series: YEARS.map((y,i) => ({ name:String(y), type:'line', data:ytd[i], showSymbol:false, color:S()[i], lineStyle:{ width: F.year==='All'||+F.year===y ? 2.5 : 1.2, opacity: F.year==='All'||+F.year===y ? 1 : .35 },
+      endLabel:{ show:true, formatter: p => `${y}`, color:css('--ink-2'), fontSize:11.5 } })) });
+
+  const hm = agg(rows, r => r.y*12+r.m); const hd = []; let hmx = 0;
+  YEARS.forEach((y,yi) => MON.forEach((_,mi) => { const v = hm.get(y*12+mi)?.s || 0; hmx = Math.max(hmx, v); hd.push([mi, yi, +v.toFixed(0)]); }));
+  draw('tr-heat', { ...b, grid:{ ...b.grid, bottom:40 }, tooltip:{ ...b.tooltip, formatter: p => `<b>${MON[p.value[0]]} ${YEARS[p.value[1]]}</b><br>Sales ${money(p.value[2],1)}` },
+    xAxis: ax({ type:'category', data:MON, splitLine:{ show:false } }, b), yAxis: ax({ type:'category', data:YEARS, splitLine:{ show:false } }, b),
+    visualMap:{ min:0, max:hmx||1, orient:'horizontal', left:'center', bottom:0, itemHeight:140, itemWidth:10, calculable:false, textStyle:{ color:css('--muted'), fontSize:11 }, formatter: v=>money(v,0), inRange:{ color:[0,.25,.5,.75,1].map(seqColor) } },
+    series:[{ type:'heatmap', data:hd, itemStyle:{ borderColor:css('--surface'), borderWidth:2, borderRadius:4 }, label:{ show:true, fontSize:10.5, formatter: p => money(p.value[2],0), color: '#fff' },
+      emphasis:{ itemStyle:{ borderColor:css('--ink'), borderWidth:1 } } }] });
+  // label legibility: dark text on light cells
+  charts['tr-heat'].setOption({ series:[{ data: hd.map(d => ({ value:d, label:{ color: d[2]/(hmx||1) < .45 ? css('--ink') : '#fff' } })) }] });
+
+  const qa = agg(rows, r => r.y*4+Math.floor(r.m/3)); const qk = [...qa.keys()].sort((a,b)=>a-b);
+  const ql = qk.map(k => `Q${k%4+1} ${String(Math.floor(k/4)).slice(2)}`);
+  draw('tr-margin', { ...b, tooltip:{ ...b.tooltip, trigger:'axis', valueFormatter: v => v+'%' }, xAxis: ax({ type:'category', data:ql, axisLabel:{ interval: ql.length>8?1:0 } }, b), yAxis: ax({ type:'value', axisLabel:{ formatter:'{value}%' } }, b),
+    series:[{ type:'line', name:'Margin', data: qk.map(k => +(qa.get(k).pr/qa.get(k).s*100).toFixed(1)), color:css('--s1'), lineStyle:{ width:2 }, symbolSize:8, itemStyle:{ borderColor:css('--surface'), borderWidth:2 },
+      markLine:{ silent:true, symbol:'none', lineStyle:{ color:css('--axis'), type:'solid' }, label:{ color:css('--muted'), formatter:'avg {c}%' }, data:[{ type:'average' }] } }] });
+
+  const wd = agg(rows, r=>r.wd);
+  draw('tr-wd', { ...b, tooltip:{ ...b.tooltip, formatter: p => `<b>${p.name}</b><br>${num(p.value)} orders` }, xAxis: ax({ type:'category', data:WD }, b), yAxis: ax({ type:'value' }, b),
+    series:[{ type:'bar', barWidth:'50%', color:css('--s1'), itemStyle:{ borderRadius:barEnd() }, data: WD.map((_,i) => wd.get(i)?.o.size || 0) }] });
+  draw('tr-aov', { ...b, tooltip:{ ...b.tooltip, trigger:'axis', valueFormatter: v=>money(v,0) }, xAxis: ax({ type:'category', data:ql, axisLabel:{ interval: ql.length>8?1:0 } }, b), yAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ type:'line', name:'Avg order value', data: qk.map(k => +(qa.get(k).s/qa.get(k).o.size).toFixed(0)), color:css('--s1'), lineStyle:{ width:2 }, showSymbol:false, areaStyle:{ opacity:.1 } }] });
+
+  const best = hd.reduce((a,x)=>x[2]>a[2]?x:a, [0,0,0]); const peak = {}; hd.forEach(x => peak[x[0]] = (peak[x[0]]||0) + x[2]);
+  const topM = Object.entries(peak).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>MON[x[0]]);
+  const wdArr = WD.map((_,i)=>wd.get(i)?.o.size||0);
+  story('story-trends', 'Growth is steady and strongly seasonal', [
+    `After a dip in 2015 (<b>${pct(ya[1].s/ya[0].s-1)}</b>), sales grew <b>${pct(ya[2].s/ya[1].s-1)}</b> in 2016 and <b>${pct(ya[3].s/ya[2].s-1)}</b> in 2017.`,
+    `Peak months are <b>${topM.join(', ')}</b> — Q4 and September carry the year. The single best month was <b>${MON[best[0]]} ${YEARS[best[1]]}</b> (${money(best[2])}).`,
+    `Orders cluster on <b>${WD[wdArr.indexOf(Math.max(...wdArr))]}</b>; <b>${WD[wdArr.indexOf(Math.min(...wdArr))]}</b> is the quietest day.`,
+    `January–February is the annual low — the right window for clearance and re-stocking.` ]);
+}
+
+function renderProducts() {
+  const rows = filt(), b = base0();
+  const sub = [...agg(rows, r=>r.sub).values()]; const subCat = {}; rows.forEach(r => subCat[r.sub] = r.cat);
+  const bySales = [...sub].sort((a,b)=>a.s-b.s), byProfit = [...sub].sort((a,b)=>a.pr-b.pr);
+  draw('pr-sales', { ...b, grid:{ ...b.grid, right:56 }, tooltip:{ ...b.tooltip, formatter: p => { const x = bySales[p.dataIndex]; return `<b>${x.k}</b> · ${subCat[x.k]}<br>Sales ${money(x.s)}<br>Units ${num(x.q)}`; } },
+    yAxis: ax({ type:'category', data: bySales.map(x=>x.k) }, b), xAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    legend:{ ...b.legend, data: CATS }, series: [ ...CATS.map(c => ({ name:c, type:'bar', data:[], color:catColor(c) })),
+      { type:'bar', barWidth:'62%', data: bySales.map(x => ({ value:+x.s.toFixed(0), itemStyle:{ color:catColor(subCat[x.k]), borderRadius:barEnd(1) } })), label:{ show:true, position:'right', fontSize:11, color:css('--ink-2'), formatter: p=>money(p.value,0) } } ] });
+  draw('pr-profit', { ...b, grid:{ ...b.grid, right:56, left:8 }, tooltip:{ ...b.tooltip, formatter: p => { const x = byProfit[p.dataIndex]; return `<b>${x.k}</b><br>Profit ${money(x.pr)}<br>Margin ${pct(x.pr/x.s)}<br>Avg discount ${pct(x.d/x.n,0)}`; } },
+    yAxis: ax({ type:'category', data: byProfit.map(x=>x.k) }, b), xAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ type:'bar', barWidth:'62%', data: byProfit.map(x => ({ value:+x.pr.toFixed(0), itemStyle:{ color: x.pr<0?css('--neg'):css('--pos'), borderRadius: x.pr<0?[4,0,0,4]:[0,4,4,0] }, label:{ position: x.pr<0?'left':'right' } })),
+      label:{ show:true, fontSize:11, color:css('--ink-2'), formatter: p=>money(p.value,0) } }] });
+
+  const maxS = Math.max(...sub.map(x=>x.s), 1);
+  draw('pr-scatter', { ...b, grid:{ ...b.grid, top:36, bottom:24, left:16 }, legend:{ ...b.legend, data:CATS }, tooltip:{ ...b.tooltip, formatter: p => `<b>${p.data.name}</b><br>Avg discount ${p.value[0]}%<br>Margin ${p.value[1]}%<br>Sales ${money(p.value[2])}` },
+    xAxis: ax({ type:'value', name:'Average discount', nameLocation:'middle', nameGap:26, nameTextStyle:{ color:css('--muted') }, axisLabel:{ formatter:'{value}%' } }, b),
+    yAxis: ax({ type:'value', name:'Profit margin', nameTextStyle:{ color:css('--muted') }, axisLabel:{ formatter:'{value}%' } }, b),
+    series: CATS.map(c => ({ name:c, type:'scatter', color:catColor(c), itemStyle:{ opacity:.85, borderColor:css('--surface'), borderWidth:2 },
+      symbolSize: v => 10 + Math.sqrt(v[2]/maxS)*40, labelLayout:{ hideOverlap:true },
+      label:{ show:true, position:'right', fontSize:11, color:css('--ink-2'), formatter: p => p.data.name },
+      data: sub.filter(x=>subCat[x.k]===c).map(x => ({ name:x.k, value:[+(x.d/x.n*100).toFixed(1), +(x.pr/x.s*100).toFixed(1), +x.s.toFixed(0)] })),
+      markLine: c===CATS[0] ? { silent:true, symbol:'none', lineStyle:{ color:css('--axis'), type:'solid' }, label:{ show:false }, data:[{ yAxis:0 }] } : undefined })) });
+
+  const tree = CATS.map(c => ({ name:c, itemStyle:{ color:catColor(c) }, children: sub.filter(x=>subCat[x.k]===c).map(x => ({ name:x.k, value:+x.s.toFixed(0) })) })).filter(c => c.children.length);
+  const totS = sum(sub, x=>x.s);
+  draw('pr-tree', { ...b, tooltip:{ ...b.tooltip, formatter: p => `<b>${p.name}</b><br>Sales ${money(p.value)} · ${pct(p.value/totS)}` },
+    series:[{ type:'treemap', roam:false, nodeClick:false, breadcrumb:{ show:false }, width:'100%', height:'100%', top:0, left:0,
+      levels:[ { itemStyle:{ borderColor:css('--surface'), borderWidth:3, gapWidth:3 }, upperLabel:{ show:false } },
+               { colorSaturation:[.35,.6], itemStyle:{ borderColorSaturation:.7, gapWidth:2, borderWidth:0, borderRadius:4 } } ],
+      label:{ show:true, formatter: p => `{n|${p.name}}\n{v|${money(p.value,0)}}`, rich:{ n:{ fontSize:11.5, color:'#fff', fontWeight:600 }, v:{ fontSize:11, color:'rgba(255,255,255,.85)' } } },
+      data: tree }] });
+
+  const pg = [...agg(rows, r=>r.p).values()];
+  const tbl = (arr, loss) => `<table><tr><th>#</th><th>Product</th><th>Sub-category</th><th class="n">Sales</th><th class="n">Profit</th><th class="n">Margin</th></tr>${arr.map((x,i)=>`<tr><td style="color:var(--muted)">${i+1}</td><td title="${D.prod[x.k][0].replace(/"/g,'&quot;')}">${D.prod[x.k][0].length>46?D.prod[x.k][0].slice(0,44)+'…':D.prod[x.k][0]}</td><td><span class="tag" style="background:${catColor(D.prod[x.k][1])}"></span>${D.prod[x.k][2]}</td><td class="n">${money(x.s)}</td><td class="n ${x.pr<0?'neg':''}">${money(x.pr)}</td><td class="n ${x.pr<0?'neg':''}">${pct(x.pr/x.s,0)}</td></tr>`).join('')}</table>`;
+  $('#pr-top').innerHTML = tbl([...pg].sort((a,b)=>b.s-a.s).slice(0,10));
+  $('#pr-loss').innerHTML = tbl([...pg].sort((a,b)=>a.pr-b.pr).slice(0,10).filter(x=>x.pr<0), true);
+
+  const losers = sub.filter(x=>x.pr<0).sort((a,b)=>a.pr-b.pr);
+  const bestM = [...sub].sort((a,b)=>b.pr/b.s-a.pr/a.s)[0], topS = [...sub].sort((a,b)=>b.s-a.s)[0];
+  const lossProd = pg.filter(x=>x.pr<0);
+  story('story-products', 'Volume and profit tell different stories', [
+    topS ? `<b>${topS.k}</b> is the biggest seller (${money(topS.s)}), while <b>${bestM.k}</b> has the best margin (${pct(bestM.pr/bestM.s)}).` : '',
+    losers.length ? `<b>${losers.length}</b> sub-categor${losers.length>1?'ies lose':'y loses'} money: ${losers.map(x=>`<b>${x.k}</b> (${money(x.pr)})`).join(', ')}.` : 'No sub-category loses money in this selection.',
+    `The bubble chart shows the pattern: the higher the average discount, the lower the margin — sub-categories averaging over ~20% discount sit below zero.`,
+    `<b>${num(lossProd.length)}</b> of ${num(pg.length)} products (${pct(lossProd.length/(pg.length||1),0)}) lost money in total, costing <b>${money(sum(lossProd,x=>x.pr))}</b>.` ].filter(Boolean));
+}
+
+function renderCustomers() {
+  const rows = filt(), b = base0(), t = tot(rows);
+  const cg = [...agg(rows, r=>r.c).values()].sort((a,b)=>b.s-a.s);
+  const repeat = cg.filter(x=>x.o.size>1).length;
+  const kp = [['Active customers', num(cg.length)], ['Revenue per customer', money(t.s/(cg.length||1),1)], ['Orders per customer', (t.o/(cg.length||1)).toFixed(1)], ['Repeat-customer rate', pct(repeat/(cg.length||1))]];
+  $('#ckpis').innerHTML = kp.map(([l,v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+
+  let c = 0; const N = cg.length; const par = cg.map((x,i) => { c += x.s; return [+((i+1)/N*100).toFixed(2), +(c/t.s*100).toFixed(2)]; });
+  const top20 = par[Math.max(0, Math.ceil(N*.2)-1)]?.[1] || 0; const p80 = (par.find(x=>x[1]>=80) || [0])[0];
+  draw('cu-pareto', { ...b, grid:{ ...b.grid, bottom:24 }, tooltip:{ ...b.tooltip, trigger:'axis', formatter: p => `Top <b>${p[0].value[0].toFixed(0)}%</b> of customers<br>= <b>${p[0].value[1].toFixed(1)}%</b> of sales` },
+    xAxis: ax({ type:'value', max:100, name:'% of customers (ranked by sales)', nameLocation:'middle', nameGap:24, nameTextStyle:{ color:css('--muted') }, axisLabel:{ formatter:'{value}%' } }, b),
+    yAxis: ax({ type:'value', max:100, axisLabel:{ formatter:'{value}%' } }, b),
+    series:[{ type:'line', data:par, showSymbol:false, color:css('--s1'), lineStyle:{ width:2 }, areaStyle:{ opacity:.1 },
+      markPoint:{ symbol:'circle', symbolSize:10, itemStyle:{ color:css('--s1'), borderColor:css('--surface'), borderWidth:2 }, label:{ position:'right', color:css('--ink'), fontSize:12, formatter: `Top 20% → ${top20.toFixed(0)}% of sales` }, data:[{ coord:[20, top20] }] },
+      markLine:{ silent:true, symbol:'none', lineStyle:{ color:css('--axis'), type:'solid' }, label:{ show:false }, data:[{ xAxis:20 }] } }] });
+
+  const first = {}; R.forEach(r => { if (first[r.c] == null || r.y < first[r.c]) first[r.c] = r.y; });
+  const ny = YEARS.map(y => { const cs = new Set(rows.filter(r=>r.y===y).map(r=>r.c)); let n=0; cs.forEach(x => { if (first[x]===y) n++; }); return [n, cs.size-n]; });
+  draw('cu-new', { ...b, legend:{ ...b.legend, data:['New','Returning'] }, tooltip:{ ...b.tooltip, trigger:'axis' }, xAxis: ax({ type:'category', data:YEARS }, b), yAxis: ax({ type:'value' }, b),
+    series:[{ name:'Returning', type:'bar', stack:'a', barWidth:'48%', color:css('--s1'), itemStyle:{ borderColor:css('--surface'), borderWidth:1 }, data: ny.map(x=>x[1]) },
+            { name:'New', type:'bar', stack:'a', color:css('--s2'), itemStyle:{ borderRadius:barEnd(), borderColor:css('--surface'), borderWidth:1 }, data: ny.map(x=>x[0]), label:{ show:true, position:'top', color:css('--ink-2'), fontSize:11.5, formatter: p => `${ny[p.dataIndex][0]} new` } }] });
+
+  const sg = agg(rows, r=>r.seg); const segs = D.segs.map(s => sg.get(s) || { s:0, pr:0, o:new Set() });
+  draw('cu-seg', { ...b, legend:{ show:false }, grid:{ ...b.grid, top:36 }, tooltip:{ ...b.tooltip, trigger:'axis' },
+    xAxis: ax({ type:'category', data:D.segs }, b), yAxis:[ax({ type:'value', show:false }, b)],
+    series:[{ name:'Profit margin %', type:'bar', barWidth:'30%', color:css('--s1'), itemStyle:{ borderRadius:barEnd() }, data: segs.map(x=>+(x.pr/x.s*100||0).toFixed(1)), label:{ show:true, position:'top', fontSize:11.5, color:css('--ink-2'), formatter:'{c}%' }, tooltip:{ valueFormatter: v=>v+'%' } }] });
+
+  const fr = {}; cg.forEach(x => { const n = x.o.size; fr[n] = (fr[n]||0)+1; }); const fk = Object.keys(fr).map(Number).sort((a,b)=>a-b);
+  draw('cu-freq', { ...b, grid:{ ...b.grid, bottom:24 }, tooltip:{ ...b.tooltip, formatter: p => `<b>${p.name} order${p.name>1?'s':''}</b><br>${p.value} customers` },
+    xAxis: ax({ type:'category', data:fk, name:'Orders placed', nameLocation:'middle', nameGap:24, nameTextStyle:{ color:css('--muted') } }, b), yAxis: ax({ type:'value' }, b),
+    series:[{ type:'bar', barWidth:'70%', color:css('--s1'), itemStyle:{ borderRadius:barEnd() }, data: fk.map(k=>fr[k]) }] });
+
+  const mx = cg[0]?.s || 1;
+  $('#cu-top').innerHTML = `<table><tr><th>#</th><th>Customer</th><th>Segment</th><th class="n">Orders</th><th class="n">Sales</th><th></th><th class="n">Profit</th><th class="n">Margin</th></tr>${cg.slice(0,10).map((x,i)=>`<tr><td style="color:var(--muted)">${i+1}</td><td>${D.cust[x.k][0]}</td><td>${D.segs[D.cust[x.k][1]]}</td><td class="n">${x.o.size}</td><td class="n">${money(x.s)}</td><td style="width:18%"><div class="bar" style="width:${x.s/mx*100}%"></div></td><td class="n ${x.pr<0?'neg':''}">${money(x.pr)}</td><td class="n ${x.pr<0?'neg':''}">${pct(x.pr/x.s,0)}</td></tr>`).join('')}</table>`;
+
+  const lossTop = cg.slice(0,10).filter(x=>x.pr<0).length;
+  story('story-customers', 'A loyal base, moderately concentrated', [
+    `The top 20% of customers generate <b>${top20.toFixed(0)}%</b> of sales; reaching 80% of revenue takes the top <b>${p80.toFixed(0)}%</b> of customers.`,
+    `<b>${pct(repeat/(N||1),0)}</b> of customers ordered more than once — retention, not acquisition, drives growth here.`,
+    `New-customer acquisition fell every year (${ny.map(x=>x[0]).join(' → ')}) while returning customers grew — the base is maturing.`,
+    lossTop ? `<b>${lossTop}</b> of the top 10 customers by sales are actually <b>unprofitable</b> — high revenue bought with deep discounts.` : `All top-10 customers are profitable in this selection.` ]);
+}
+
+// US tile-grid map
+const ABBR = {Alabama:'AL',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY',Alaska:'AK',Hawaii:'HI'};
+const GRID = {AK:[0,0],ME:[0,10],VT:[1,9],NH:[1,10],WA:[2,0],ID:[2,1],MT:[2,2],ND:[2,3],MN:[2,4],IL:[2,5],WI:[2,6],MI:[2,7],NY:[2,8],RI:[2,9],MA:[2,10],OR:[3,0],NV:[3,1],WY:[3,2],SD:[3,3],IA:[3,4],IN:[3,5],OH:[3,6],PA:[3,7],NJ:[3,8],CT:[3,9],CA:[4,0],UT:[4,1],CO:[4,2],NE:[4,3],MO:[4,4],KY:[4,5],WV:[4,6],VA:[4,7],MD:[4,8],DE:[4,9],AZ:[5,1],NM:[5,2],KS:[5,3],AR:[5,4],TN:[5,5],NC:[5,6],SC:[5,7],DC:[5,8],OK:[6,3],LA:[6,4],MS:[6,5],AL:[6,6],GA:[6,7],HI:[7,0],TX:[7,3],FL:[7,8]};
+const NAME = Object.fromEntries(Object.entries(ABBR).map(([k,v])=>[v,k]));
+function renderMap(sg) {
+  const cell = 56, gap = 4, W = 11*cell, H = 8*cell; const vals = Object.values(sg);
+  const val = x => mapMetric==='sales' ? x.s : mapMetric==='profit' ? x.pr : x.pr/x.s;
+  const mxS = Math.max(...vals.map(x=>x.s), 1), mxP = Math.max(...vals.map(x=>Math.abs(x.pr)), 1), mxM = .5;
+  const col = x => !x ? css('--surface-2') : mapMetric==='sales' ? seqColor(Math.sqrt(x.s/mxS)) : mapMetric==='profit' ? divColor(Math.sign(x.pr)*Math.sqrt(Math.abs(x.pr)/mxP)) : divColor((x.pr/x.s)/mxM);
+  const lum = h => { const [r,g,b2] = [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255); return .2126*r+.7152*g+.0722*b2; };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:440px;display:block">`;
+  for (const [ab,[rw,cl]] of Object.entries(GRID)) { const x = sg[NAME[ab]]; const f = col(x); const tc = !x ? css('--muted') : lum(f) > .5 ? '#0b0b0b' : '#ffffff';
+    svg += `<g class="tile" data-s="${ab}" style="cursor:${x?'pointer':'default'}"><rect x="${cl*cell+gap/2}" y="${rw*cell+gap/2}" width="${cell-gap}" height="${cell-gap}" rx="6" fill="${f}" ${F.region!=='All'&&x&&x.reg!==F.region?'opacity=".3"':''}/><text x="${cl*cell+cell/2}" y="${rw*cell+cell/2+1}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="600" fill="${tc}">${ab}</text></g>`; }
+  $('#map').innerHTML = svg + '</svg>';
+  const tip = $('#tip');
+  $('#map').querySelectorAll('.tile').forEach(g => { g.onmousemove = e => { const x = sg[NAME[g.dataset.s]]; if (!x) { tip.style.display='none'; return; } tip.innerHTML = `<b>${NAME[g.dataset.s]}</b> · ${x.reg}<br>Sales ${money(x.s)}<br>Profit <span class="${x.pr<0?'neg':''}">${money(x.pr)}</span><br>Margin ${pct(x.pr/x.s)}<br>Orders ${num(x.o.size)}`; tip.style.display='block'; tip.style.left = Math.min(e.clientX+14, innerWidth-200)+'px'; tip.style.top = (e.clientY+14)+'px'; }; g.onmouseleave = () => tip.style.display='none'; g.onclick = () => { const x = sg[NAME[g.dataset.s]]; if (x) setF('region', x.reg); }; });
+  $('#mapLegend').innerHTML = mapMetric==='sales' ? `<span>$0</span><div class="ramp" style="background:linear-gradient(90deg,${[0,.25,.5,.75,1].map(seqColor).join(',')})"></div><span>${money(mxS,0)}</span>` :
+    `<span>${mapMetric==='profit'?money(-mxP,0)+' loss':'−50% margin'}</span><div class="ramp" style="background:linear-gradient(90deg,${divColor(-1)},${divColor(0)},${divColor(1)})"></div><span>${mapMetric==='profit'?money(mxP,0)+' profit':'+50% margin'}</span><span style="margin-left:12px">Gray = no sales</span>`;
+}
+document.querySelectorAll('#mapMetric button').forEach(bt => bt.onclick = () => { mapMetric = bt.dataset.m; document.querySelectorAll('#mapMetric button').forEach(x=>x.classList.toggle('on', x===bt)); render(); });
+
+function renderGeo() {
+  const rows = filt(), b = base0();
+  const sgM = agg(rows, r=>r.st); const sg = {}; sgM.forEach((v,k) => { v.reg = rows.find(r=>r.st===k).reg; sg[k] = v; });
+  renderMap(sg);
+  const md = []; REGIONS.forEach((rg,yi) => CATS.forEach((c,xi) => { const x = rows.filter(r=>r.reg===rg&&r.cat===c); const s = sum(x,r=>r.s), p = sum(x,r=>r.pr); md.push([xi, yi, s ? +(p/s*100).toFixed(1) : null]); }));
+  draw('geo-matrix', { ...b, grid:{ ...b.grid, bottom:8 }, tooltip:{ ...b.tooltip, formatter: p => `<b>${REGIONS[p.value[1]]} · ${CATS[p.value[0]]}</b><br>Margin ${p.value[2]}%` },
+    xAxis: ax({ type:'category', data:['Furniture','Office Sup.','Technology'], position:'top', splitLine:{ show:false } }, b), yAxis: ax({ type:'category', data:REGIONS, splitLine:{ show:false } }, b),
+    visualMap:{ show:false, min:-25, max:25, inRange:{ color:[divColor(-1), divColor(-.5), divColor(0), divColor(.5), divColor(1)] } },
+    series:[{ type:'heatmap', data:md, itemStyle:{ borderColor:css('--surface'), borderWidth:3, borderRadius:6 }, label:{ show:true, fontSize:13, fontWeight:600, color:css('--ink'), formatter: p => p.value[2]==null?'–':p.value[2]+'%' } }] }, p => setF('region', REGIONS[p.value[1]]));
+
+  const st = [...sgM.entries()].map(([k,v])=>({ n:k, ...v }));
+  const top = [...st].sort((a,b)=>b.s-a.s).slice(0,10).reverse(), loss = [...st].sort((a,b)=>a.pr-b.pr).slice(0,10).filter(x=>x.pr<0).reverse();
+  draw('geo-top', { ...b, grid:{ ...b.grid, right:56 }, tooltip:{ ...b.tooltip, formatter: p => { const x = top[p.dataIndex]; return `<b>${x.n}</b><br>Sales ${money(x.s)}<br>Margin ${pct(x.pr/x.s)}`; } },
+    yAxis: ax({ type:'category', data: top.map(x=>x.n) }, b), xAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ type:'bar', barWidth:'60%', color:css('--s1'), itemStyle:{ borderRadius:barEnd(1) }, data: top.map(x=>+x.s.toFixed(0)), label:{ show:true, position:'right', fontSize:11, color:css('--ink-2'), formatter: p=>money(p.value,0) } }] });
+  draw('geo-loss', { ...b, grid:{ ...b.grid, right:16, left:8 }, tooltip:{ ...b.tooltip, formatter: p => { const x = loss[p.dataIndex]; return `<b>${x.n}</b><br>Profit ${money(x.pr)}<br>Sales ${money(x.s)}<br>Avg discount ${pct(x.d/x.n,0)}`; } },
+    yAxis: ax({ type:'category', data: loss.map(x=>x.n), position:'right' }, b), xAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ type:'bar', barWidth:'60%', color:css('--neg'), itemStyle:{ borderRadius:[4,0,0,4] }, data: loss.map(x=>+x.pr.toFixed(0)), label:{ show:true, position:'left', fontSize:11, color:css('--ink-2'), formatter: p=>money(p.value,0) } }] });
+
+  const cities = [...agg(rows, r=>r.city+'|'+r.st).values()].sort((a,b)=>b.s-a.s).slice(0,10); const mx = cities[0]?.s || 1;
+  $('#geo-cities').innerHTML = `<table><tr><th>#</th><th>City</th><th>State</th><th class="n">Orders</th><th class="n">Customers</th><th class="n">Sales</th><th></th><th class="n">Profit</th><th class="n">Margin</th></tr>${cities.map((x,i)=>{ const [c,s] = x.k.split('|'); return `<tr><td style="color:var(--muted)">${i+1}</td><td>${c}</td><td>${s}</td><td class="n">${num(x.o.size)}</td><td class="n">${num(x.c.size)}</td><td class="n">${money(x.s)}</td><td style="width:16%"><div class="bar" style="width:${x.s/mx*100}%"></div></td><td class="n ${x.pr<0?'neg':''}">${money(x.pr)}</td><td class="n ${x.pr<0?'neg':''}">${pct(x.pr/x.s,0)}</td></tr>`; }).join('')}</table>`;
+
+  const ts = sum(st, x=>x.s), top2 = [...st].sort((a,b)=>b.s-a.s).slice(0,2), lossAll = st.filter(x=>x.pr<0);
+  const worstCell = md.filter(x=>x[2]!=null).sort((a,b)=>a[2]-b[2])[0];
+  story('story-geo', 'Coasts earn, the central-south leaks', [
+    top2.length===2 ? `<b>${top2[0].n}</b> and <b>${top2[1].n}</b> alone account for <b>${pct((top2[0].s+top2[1].s)/ts,0)}</b> of sales.` : '',
+    `<b>${lossAll.length}</b> of ${st.length} states are unprofitable — led by ${[...lossAll].sort((a,b)=>a.pr-b.pr).slice(0,3).map(x=>`<b>${x.n}</b> (${money(x.pr)})`).join(', ')}.`,
+    `Loss-making states share one trait: average discounts well above the national level (hover the bars to compare).`,
+    worstCell && worstCell[2] < 0 ? `Weakest combination: <b>${CATS[worstCell[0]]} in the ${REGIONS[worstCell[1]]}</b> at ${worstCell[2]}% margin.` : '' ].filter(Boolean));
+}
+
+function renderOps() {
+  const rows = filt(), b = base0();
+  const dg = agg(rows, r=>r.d); const dl = [...dg.keys()].sort((a,b)=>a-b);
+  draw('op-disc', { ...b, grid:{ ...b.grid, bottom:24 }, tooltip:{ ...b.tooltip, formatter: p => { const x = dg.get(dl[p.dataIndex]); return `<b>${p.name} discount</b><br>Margin ${pct(x.pr/x.s)}<br>Profit ${money(x.pr)}<br>Line items ${num(x.n)}`; } },
+    xAxis: ax({ type:'category', data: dl.map(d=>Math.round(d*100)+'%'), name:'Discount', nameLocation:'middle', nameGap:24, nameTextStyle:{ color:css('--muted') } }, b), yAxis: ax({ type:'value', axisLabel:{ formatter:'{value}%' } }, b),
+    series:[{ type:'bar', barWidth:'62%', data: dl.map(d => { const x = dg.get(d), m = x.pr/x.s*100; return { value:+m.toFixed(1), itemStyle:{ color: m<0?css('--neg'):css('--pos'), borderRadius: m<0?[0,0,4,4]:[4,4,0,0] }, label:{ position: m<0?'bottom':'top' } }; }),
+      label:{ show:true, fontSize:10.5, color:css('--ink-2'), formatter:'{c}%' } }] });
+  const bands = [['None',d=>d===0],['1–20%',d=>d>0&&d<=.2],['21–40%',d=>d>.2&&d<=.4],['41–80%',d=>d>.4]];
+  const bd = bands.map(([n,f]) => { const x = rows.filter(r=>f(r.d)); return { n, s:sum(x,r=>r.s), pr:sum(x,r=>r.pr) }; }); const ts = sum(bd,x=>x.s)||1;
+  draw('op-discs', { ...b, tooltip:{ ...b.tooltip, formatter: p => { const x = bd[p.dataIndex]; return `<b>${x.n}</b><br>Sales ${money(x.s)} (${pct(x.s/ts)})<br>Profit ${money(x.pr)}`; } },
+    xAxis: ax({ type:'category', data: bd.map(x=>x.n) }, b), yAxis: ax({ type:'value', axisLabel:{ formatter: v=>money(v,0) } }, b),
+    series:[{ type:'bar', barWidth:'50%', data: bd.map((x,i) => ({ value:+x.s.toFixed(0), itemStyle:{ color: seqColor(.35 + i*.2), borderRadius:barEnd() } })), label:{ show:true, position:'top', fontSize:11.5, color:css('--ink-2'), formatter: p => `${money(p.value,0)} · ${pct(bd[p.dataIndex].s/ts,0)}` } }] });
+
+  const mg = agg(rows, r=>r.sm); const modes = SHIP.map(m => mg.get(m) || { o:new Set(), n:0 });
+  const sdays = SHIP.map(m => { const x = rows.filter(r=>r.sm===m); return x.length ? sum(x,r=>r.sd)/x.length : 0; });
+  const to = sum(modes, x=>x.o.size)||1;
+  draw('op-mode', { ...b, grid:{ ...b.grid, right:60 }, tooltip:{ ...b.tooltip, formatter: p => `<b>${p.name}</b><br>${num(p.value)} orders (${pct(p.value/to)})` },
+    yAxis: ax({ type:'category', data:SHIP, inverse:true }, b), xAxis: ax({ type:'value' }, b),
+    series:[{ type:'bar', barWidth:'56%', color:css('--s1'), itemStyle:{ borderRadius:barEnd(1) }, data: modes.map(x=>x.o.size), label:{ show:true, position:'right', fontSize:11.5, color:css('--ink-2'), formatter: p=>pct(p.value/to,0) } }] });
+  draw('op-days', { ...b, grid:{ ...b.grid, right:50 }, tooltip:{ ...b.tooltip, formatter: p => `<b>${p.name}</b><br>${p.value} days on average` },
+    yAxis: ax({ type:'category', data:SHIP, inverse:true }, b), xAxis: ax({ type:'value', axisLabel:{ formatter:'{value}d' } }, b),
+    series:[{ type:'bar', barWidth:'56%', color:css('--s1'), itemStyle:{ borderRadius:barEnd(1) }, data: sdays.map(x=>+x.toFixed(1)), label:{ show:true, position:'right', fontSize:11.5, color:css('--ink-2'), formatter:'{c} days' } }] });
+  const hd = []; let hm = 1; SHIP.forEach((m,yi) => { for (let dd=0; dd<=7; dd++) { const n = rows.filter(r=>r.sm===m&&r.sd===dd).length; hm = Math.max(hm,n); hd.push([dd, yi, n]); } });
+  draw('op-heat', { ...b, grid:{ ...b.grid, bottom:24 }, tooltip:{ ...b.tooltip, formatter: p => `<b>${SHIP[p.value[1]]}</b><br>${p.value[0]} days: ${num(p.value[2])} line items` },
+    xAxis: ax({ type:'category', data:[0,1,2,3,4,5,6,7], name:'Days to ship', nameLocation:'middle', nameGap:24, nameTextStyle:{ color:css('--muted') }, splitLine:{ show:false } }, b),
+    yAxis: ax({ type:'category', data:['Same Day','First','Second','Standard'], inverse:true, splitLine:{ show:false } }, b),
+    visualMap:{ show:false, min:0, max:hm, inRange:{ color:[css('--surface-2'), seqColor(.3), seqColor(.6), seqColor(1)] } },
+    series:[{ type:'heatmap', data:hd, itemStyle:{ borderColor:css('--surface'), borderWidth:2, borderRadius:3 } }] });
+
+  const zero = dg.get(0), hi = rows.filter(r=>r.d>.2); const hiLoss = sum(hi,r=>r.pr);
+  story('story-ops', 'Discounts above 20% destroy profit', [
+    zero ? `Full-price sales earn a <b>${pct(zero.pr/zero.s)}</b> margin. Every discount level <b>above 20%</b> is loss-making.` : 'No full-price sales in this selection.',
+    `Line items discounted over 20% lost <b>${money(hiLoss)}</b> on <b>${money(sum(hi,r=>r.s))}</b> of sales — capping discounts at 20% is the single biggest profit lever.`,
+    `<b>Standard Class</b> carries ${pct(modes[3].o.size/to,0)} of orders at ~${sdays[3].toFixed(1)} days; Same Day ships in ${sdays[0].toFixed(1)} days but is only ${pct(modes[0].o.size/to,0)} of volume.`,
+    `Shipping speed is consistent and predictable — fulfilment is not a profit problem; pricing is.` ]);
+}
+
+function renderModel() {
+  const c = D.counts;
+  const box = (x,y,w,title,rows,fact) => { const h = 34 + rows.length*20; return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--surface)" stroke="${fact?'var(--s1)':'var(--axis)'}" stroke-width="${fact?2:1}"/><rect x="${x}" y="${y}" width="${w}" height="30" rx="10" fill="${fact?'var(--s1)':'var(--surface-2)'}"/><rect x="${x}" y="${y+20}" width="${w}" height="10" fill="${fact?'var(--s1)':'var(--surface-2)'}"/><text x="${x+12}" y="${y+20}" font-size="13" font-weight="700" fill="${fact?'#fff':'var(--ink)'}">${title}</text>${rows.map((r,i)=>`<text x="${x+12}" y="${y+50+i*20}" font-size="12" fill="${r.startsWith('🔑')||r.startsWith('🔗')?'var(--ink)':'var(--ink-2)'}">${r}</text>`).join('')}</g>`; };
+  const ln = (x1,y1,x2,y2,dash,l1,l2) => `<path d="M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}" fill="none" stroke="var(--muted)" stroke-width="1.5" ${dash?'stroke-dasharray="5 4"':''}/><text x="${x1+(x2>x1?8:-8)}" y="${y1-6}" font-size="12" font-weight="700" fill="var(--ink-2)" text-anchor="${x2>x1?'start':'end'}">${l1}</text><text x="${x2+(x2>x1?-10:10)}" y="${y2-6}" font-size="12" font-weight="700" fill="var(--ink-2)" text-anchor="${x2>x1?'end':'start'}">${l2}</text>`;
+  $('#schema').innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 1000 520" style="width:100%;min-width:720px;max-height:560px">
+    ${ln(250,95,400,140,false,'1','*')}${ln(250,118,400,160,true,'1','*')}${ln(250,385,400,220,false,'1','*')}${ln(750,95,600,180,false,'1','*')}${ln(750,385,600,200,false,'1','*')}${ln(500,460,500,425,false,'1','*')}
+    ${box(400,110,200,'FactSales',['🔗 OrderDateKey','🔗 ShipDateKey','🔗 CustomerKey','🔗 ProductKey','🔗 GeoKey','🔗 ShipModeKey','Sales · Quantity','Discount · Profit','ShipDays · OrderID',`${c.fact.toLocaleString()} rows`],true)}
+    ${box(40,20,210,'DimDate',['🔑 DateKey','Date · Year · Quarter','MonthNo · MonthName','Weekday · IsWeekend',`${c.dates.toLocaleString()} rows (2014–2017)`])}
+    ${box(40,320,210,'DimCustomer',['🔑 CustomerKey','CustomerID · CustomerName','Segment',`${c.customers} rows`])}
+    ${box(750,20,210,'DimProduct',['🔑 ProductKey','ProductID · ProductName','Category · SubCategory',`${c.products.toLocaleString()} rows`])}
+    ${box(750,320,210,'DimGeography',['🔑 GeoKey','PostalCode · City','State · Region · Country',`${c.geos} rows`])}
+    ${box(395,460,210,'DimShipMode',['🔑 ShipModeKey · ShipMode'])}
+    <text x="20" y="510" font-size="11.5" fill="var(--muted)">Solid = active relationship · Dashed = inactive (OrderDate is active; use USERELATIONSHIP for ship-date analysis) · 🔑 primary key · 🔗 foreign key</text>
+  </svg></div>`;
+  $('#dq').innerHTML = `<table><tr><th>Check / action</th><th class="n">Rows</th><th>Status</th></tr>${D.log.map(([k,v]) => { const fixed = /removed|restored|re-decoded|surrogate|moved/.test(k); const info = /loaded|written/.test(k); return `<tr><td>${k}</td><td class="n">${num(v)}</td><td>${info?'<span style="color:var(--muted)">info</span>':fixed?(v?'<span class="fx">● fixed</span>':'<span class="ok">✓ none</span>'):(v?'<span class="neg">● issue</span>':'<span class="ok">✓ passed</span>')}</td></tr>`; }).join('')}</table>`;
+  $('#rels').innerHTML = `<table><tr><th>From (1)</th><th>To (*)</th><th>Cardinality</th><th>Active</th></tr>
+    ${[['DimDate[DateKey]','FactSales[OrderDateKey]','Yes'],['DimDate[DateKey]','FactSales[ShipDateKey]','No (inactive)'],['DimCustomer[CustomerKey]','FactSales[CustomerKey]','Yes'],['DimProduct[ProductKey]','FactSales[ProductKey]','Yes'],['DimGeography[GeoKey]','FactSales[GeoKey]','Yes'],['DimShipMode[ShipModeKey]','FactSales[ShipModeKey]','Yes']].map(r=>`<tr><td><code>${r[0]}</code></td><td><code>${r[1]}</code></td><td>One-to-many · single</td><td>${r[2]}</td></tr>`).join('')}</table>
+    <p style="color:var(--ink-2);font-size:12.5px;margin:10px 0 0">Mark <code>DimDate</code> as the date table. Ready-made DAX measures are in <code>04_Docs/DAX_Measures.dax</code>; setup steps in <code>output/model/README.md</code>.</p>`;
+}
+
+// ---- render ----
+function render() {
+  syncFilters(); const [t, s] = TITLES[page]; $('#title').textContent = t; $('#subtitle').textContent = s;
+  $('#filters').style.display = page==='model' ? 'none' : '';
+  ({ overview:renderOverview, trends:renderTrends, products:renderProducts, customers:renderCustomers, geo:renderGeo, ops:renderOps, model:renderModel })[page]();
+  requestAnimationFrame(() => Object.values(charts).forEach(c => c && !c.isDisposed() && c.getDom().offsetParent && c.resize()));
+}
+window.addEventListener('resize', () => Object.values(charts).forEach(c => c.getDom().offsetParent && c.resize()));
+render();
+</script>
+</body>
+</html>

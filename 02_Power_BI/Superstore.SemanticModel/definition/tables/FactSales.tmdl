@@ -1,0 +1,105 @@
+table FactSales
+	lineageTag: d09a19db-c1db-4338-9cd4-d16c49a404e3
+
+	column RowID
+		dataType: int64
+		isHidden
+		lineageTag: d1c68686-6fbd-402b-9839-e130a8a6f470
+		summarizeBy: none
+		sourceColumn: RowID
+
+	column OrderID
+		dataType: string
+		lineageTag: d0c5f5eb-c481-4b6f-9f78-30dcde7c89ff
+		summarizeBy: none
+		sourceColumn: OrderID
+
+	column OrderDateKey
+		dataType: int64
+		isHidden
+		lineageTag: 0c5f0063-c170-46b9-aff7-81f69d966cf4
+		summarizeBy: none
+		sourceColumn: OrderDateKey
+
+	column ShipDateKey
+		dataType: int64
+		isHidden
+		lineageTag: 1eef48a0-ba48-463b-8361-731b53132271
+		summarizeBy: none
+		sourceColumn: ShipDateKey
+
+	column CustomerKey
+		dataType: int64
+		isHidden
+		lineageTag: 3690e983-7bc9-42d1-98dd-fd5d0f097452
+		summarizeBy: none
+		sourceColumn: CustomerKey
+
+	column ProductKey
+		dataType: int64
+		isHidden
+		lineageTag: 96b72a31-98e2-454d-8cb5-ae957fd91eff
+		summarizeBy: none
+		sourceColumn: ProductKey
+
+	column GeoKey
+		dataType: int64
+		isHidden
+		lineageTag: 725bcbb8-9e04-40e9-985b-5d337eff6ae7
+		summarizeBy: none
+		sourceColumn: GeoKey
+
+	column ShipModeKey
+		dataType: int64
+		isHidden
+		lineageTag: 8c8fcd79-121e-4f0f-96dc-af421c047d1c
+		summarizeBy: none
+		sourceColumn: ShipModeKey
+
+	column Sales
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 483f721f-8559-4b7a-a733-e8304b60c68d
+		summarizeBy: sum
+		sourceColumn: Sales
+
+	column Quantity
+		dataType: int64
+		lineageTag: 14479818-0a17-4046-823f-9efa963ecb11
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+	column Discount
+		dataType: double
+		formatString: 0%
+		lineageTag: 1934f7c5-2df4-4d14-a9c3-ba971479800b
+		summarizeBy: none
+		sourceColumn: Discount
+
+	column Profit
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: d0b145e6-66ad-4acd-9ad9-4ee3e0898a2e
+		summarizeBy: sum
+		sourceColumn: Profit
+
+	column ShipDays
+		dataType: int64
+		lineageTag: a4179449-9f84-41cc-acaa-1fb7964e5aeb
+		summarizeBy: none
+		sourceColumn: ShipDays
+
+	column 'Discount Band' = SWITCH ( TRUE (), FactSales[Discount] = 0, "No discount", FactSales[Discount] <= 0.2, "1–20%", FactSales[Discount] <= 0.4, "21–40%", "41–80%" )
+		lineageTag: e736b0b4-f0f7-4a8e-b56e-41674cc184e8
+		summarizeBy: none
+
+	partition FactSales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\Superstore Sales Analytics\01_Data\Model\FactSales.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"RowID", Int64.Type}, {"OrderID", type text}, {"OrderDateKey", Int64.Type}, {"ShipDateKey", Int64.Type}, {"CustomerKey", Int64.Type}, {"ProductKey", Int64.Type}, {"GeoKey", Int64.Type}, {"ShipModeKey", Int64.Type}, {"Sales", type number}, {"Quantity", Int64.Type}, {"Discount", type number}, {"Profit", type number}, {"ShipDays", Int64.Type}}, "en-US")
+				in
+				    Typed
+

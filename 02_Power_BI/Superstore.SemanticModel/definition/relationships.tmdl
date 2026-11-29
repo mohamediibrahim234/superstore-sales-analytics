@@ -1,0 +1,25 @@
+relationship 212e0b47-9cb9-42b2-99e5-68a2f6a964fe
+	fromColumn: FactSales.OrderDateKey
+	toColumn: DimDate.DateKey
+
+relationship 882b5d27-745d-4d95-92cf-1d66280a5eaa
+	isActive: false
+	fromColumn: FactSales.ShipDateKey
+	toColumn: DimDate.DateKey
+
+relationship 328603da-d3d0-4d94-9e7f-8aad9c97dc83
+	fromColumn: FactSales.CustomerKey
+	toColumn: DimCustomer.CustomerKey
+
+relationship c0245eb4-8ef7-4f25-bc24-ff2bfbb33907
+	fromColumn: FactSales.ProductKey
+	toColumn: DimProduct.ProductKey
+
+relationship 40309540-d93b-4817-aec8-384ffb72e3bf
+	fromColumn: FactSales.GeoKey
+	toColumn: DimGeography.GeoKey
+
+relationship 1c4ce874-67c5-47dc-a4b1-d238de826eb1
+	fromColumn: FactSales.ShipModeKey
+	toColumn: DimShipMode.ShipModeKey
+

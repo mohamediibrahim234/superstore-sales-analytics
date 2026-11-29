@@ -1,0 +1,44 @@
+table DimProduct
+	lineageTag: 1eb307f4-c3c8-403c-9e94-5f139dffcc62
+
+	column ProductKey
+		dataType: int64
+		isHidden
+		lineageTag: 300fda58-b521-429f-a150-dc22c73d8daa
+		summarizeBy: none
+		sourceColumn: ProductKey
+
+	column ProductID
+		dataType: string
+		lineageTag: bf09c093-c20a-4de1-8cdb-a88674591788
+		summarizeBy: none
+		sourceColumn: ProductID
+
+	column ProductName
+		dataType: string
+		lineageTag: 8e7f0bce-38d8-47b9-ab79-f2fb08a84efd
+		summarizeBy: none
+		sourceColumn: ProductName
+
+	column Category
+		dataType: string
+		lineageTag: 383e0b40-7c76-401f-9424-a27e346c0135
+		summarizeBy: none
+		sourceColumn: Category
+
+	column SubCategory
+		dataType: string
+		lineageTag: 6a196bbb-969d-47db-9061-949deef48b01
+		summarizeBy: none
+		sourceColumn: SubCategory
+
+	partition DimProduct = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\Superstore Sales Analytics\01_Data\Model\DimProduct.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"ProductKey", Int64.Type}, {"ProductID", type text}, {"ProductName", type text}, {"Category", type text}, {"SubCategory", type text}}, "en-US")
+				in
+				    Typed
+

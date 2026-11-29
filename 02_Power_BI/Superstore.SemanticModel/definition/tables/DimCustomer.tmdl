@@ -1,0 +1,46 @@
+table DimCustomer
+	lineageTag: 4befd432-92f7-43e5-ac8c-d1df1bb50295
+
+	column CustomerKey
+		dataType: int64
+		isHidden
+		lineageTag: 96a7e64f-de6a-4243-921f-2170a3c960da
+		summarizeBy: none
+		sourceColumn: CustomerKey
+
+	column CustomerID
+		dataType: string
+		lineageTag: 45a2b8dc-ae34-4d87-a8fc-a713cdc1f0c0
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	column CustomerName
+		dataType: string
+		lineageTag: 10545eab-c080-44cc-88c0-e814397f5823
+		summarizeBy: none
+		sourceColumn: CustomerName
+
+	column Segment
+		dataType: string
+		lineageTag: 264db505-4c2a-4abe-b6bc-7ccb851973dc
+		summarizeBy: none
+		sourceColumn: Segment
+
+	column 'Sales Rank' = RANKX ( ALL ( DimCustomer ), CALCULATE ( SUM ( FactSales[Sales] ) ), , DESC, SKIP )
+		lineageTag: 8b9b7e6f-1b58-47d0-b865-6acdf0302d06
+		summarizeBy: none
+
+	column 'First Year' = INT ( CALCULATE ( MIN ( FactSales[OrderDateKey] ) ) / 10000 )
+		lineageTag: 8561c666-0197-442f-b75b-d95f137e6d3c
+		summarizeBy: none
+
+	partition DimCustomer = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\Superstore Sales Analytics\01_Data\Model\DimCustomer.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"CustomerKey", Int64.Type}, {"CustomerID", type text}, {"CustomerName", type text}, {"Segment", type text}}, "en-US")
+				in
+				    Typed
+

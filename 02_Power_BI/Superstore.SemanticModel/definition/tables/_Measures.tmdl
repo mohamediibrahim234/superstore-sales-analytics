@@ -1,0 +1,260 @@
+table _Measures
+	lineageTag: 270c9a8f-3ed5-45d7-9ea9-90ae31013024
+
+	measure 'Total Sales' = SUM ( FactSales[Sales] )
+		formatString: \$#,0
+		lineageTag: e2852067-0b67-4093-8941-4f71f602ae17
+
+	measure 'Total Profit' = SUM ( FactSales[Profit] )
+		formatString: \$#,0
+		lineageTag: 2a4927e4-99b6-4e3f-84da-71a6c20b570c
+
+	measure 'Total Quantity' = SUM ( FactSales[Quantity] )
+		formatString: #,0
+		lineageTag: 4208bf97-52dd-4e35-b422-d3a4a0910533
+
+	measure 'Profit Margin %' = DIVIDE ( [Total Profit], [Total Sales] )
+		formatString: 0.0%
+		lineageTag: 161bb648-3039-46b1-a31b-1dd06dd0a8cb
+
+	measure Orders = DISTINCTCOUNT ( FactSales[OrderID] )
+		formatString: #,0
+		lineageTag: 492b77ef-df6f-4088-bbc4-3f71e00bdc3d
+
+	measure Customers = DISTINCTCOUNT ( FactSales[CustomerKey] )
+		formatString: #,0
+		lineageTag: 5fae50b5-5a41-4ebb-a36b-2e5db517bff6
+
+	measure 'Line Items' = COUNTROWS ( FactSales )
+		formatString: #,0
+		lineageTag: 14880bc5-8572-4ebd-a58b-96aac05a5a27
+
+	measure 'Avg Order Value' = DIVIDE ( [Total Sales], [Orders] )
+		formatString: \$#,0
+		lineageTag: 42ec476c-31aa-4250-90d3-c4a6c8da4f9c
+
+	measure 'Avg Discount' = AVERAGE ( FactSales[Discount] )
+		formatString: 0.0%
+		lineageTag: 826c362a-f05d-4bd2-a3e0-fb038c69fa0e
+
+	measure 'Avg Ship Days' = AVERAGE ( FactSales[ShipDays] )
+		formatString: 0.0
+		lineageTag: eb5038a1-2c4a-442e-9faa-89627353f5a7
+
+	measure 'Sales PY' = CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+		formatString: \$#,0
+		lineageTag: d541f641-a40e-415b-bb53-57c784606c5d
+
+	measure 'Profit PY' = CALCULATE ( [Total Profit], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+		formatString: \$#,0
+		lineageTag: 3a4a7a97-7a6b-4696-9554-30533a1f1d48
+
+	measure 'Sales YoY %' = DIVIDE ( [Total Sales] - [Sales PY], [Sales PY] )
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: 76cca0d2-8834-41fd-ba4f-34b60718abb9
+
+	measure 'Profit YoY %' = DIVIDE ( [Total Profit] - [Profit PY], [Profit PY] )
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: 3a38148e-be49-4d2a-b257-5255306679a6
+
+	measure 'Sales YTD' = TOTALYTD ( [Total Sales], DimDate[Date] )
+		formatString: \$#,0
+		lineageTag: 51047954-4dbe-425d-89e0-a5e6c54044a0
+
+	measure 'Sales by Ship Date' = CALCULATE ( [Total Sales], USERELATIONSHIP ( DimDate[DateKey], FactSales[ShipDateKey] ) )
+		formatString: \$#,0
+		lineageTag: c1660e04-1ab8-4262-ad9f-a28f5d8ae475
+
+	measure 'Sales per Customer' = DIVIDE ( [Total Sales], [Customers] )
+		formatString: \$#,0
+		lineageTag: 2efbde51-092b-430a-8124-9b1f4e919de0
+
+	measure 'Orders per Customer' = DIVIDE ( [Orders], [Customers] )
+		formatString: 0.0
+		lineageTag: 2261f6e9-7a97-4fcd-abdb-67cacd38832d
+
+	measure 'Repeat Customers' = COUNTROWS ( FILTER ( VALUES ( FactSales[CustomerKey] ), CALCULATE ( DISTINCTCOUNT ( FactSales[OrderID] ) ) > 1 ) )
+		formatString: #,0
+		lineageTag: 82fce1e2-5f28-4bb0-9b30-d0828973cf54
+
+	measure 'Repeat Customer Rate %' = DIVIDE ( [Repeat Customers], [Customers] )
+		formatString: 0.0%
+		lineageTag: 9a60ec18-74f7-4f5a-912c-a1e83f352495
+
+	measure 'New Customers' = VAR y = MAX ( DimDate[Year] ) RETURN CALCULATE ( DISTINCTCOUNT ( FactSales[CustomerKey] ), KEEPFILTERS ( DimCustomer[First Year] = y ) )
+		formatString: #,0
+		lineageTag: 2414b109-fe03-455f-8ef5-caa0240f63e9
+
+	measure 'Returning Customers' = [Customers] - [New Customers]
+		formatString: #,0
+		lineageTag: 5bb529a3-d2da-44d2-9752-5f5667e701f4
+
+	measure 'High Discount Sales (>20%)' = CALCULATE ( [Total Sales], FactSales[Discount] > 0.2 )
+		formatString: \$#,0
+		lineageTag: c5976d4d-6dc1-432f-b707-865a18bc98f9
+
+	measure 'High Discount Profit (>20%)' = CALCULATE ( [Total Profit], FactSales[Discount] > 0.2 )
+		formatString: \$#,0
+		lineageTag: e1b38cd9-88d3-4922-9c50-a266f46126b6
+
+	measure 'Loss-Making Products' = COUNTROWS ( FILTER ( VALUES ( FactSales[ProductKey] ), [Total Profit] < 0 ) )
+		formatString: #,0
+		lineageTag: 2b949bc5-e9a0-49f9-8490-c6d0be9d0d51
+
+	measure 'Products Sold' = DISTINCTCOUNT ( FactSales[ProductKey] )
+		formatString: #,0
+		lineageTag: 7d825ce5-23d4-4a44-96a8-ab7fb523a8c8
+
+	measure 'States Served' = COUNTROWS ( FILTER ( VALUES ( DimGeography[State] ), [Total Sales] > 0 ) )
+		formatString: #,0
+		lineageTag: 65b8d006-b8bb-466f-a607-ae7071c79d25
+
+	measure 'Cities Served' = COUNTROWS ( FILTER ( SUMMARIZE ( DimGeography, DimGeography[City], DimGeography[State] ), [Total Sales] > 0 ) )
+		formatString: #,0
+		lineageTag: 8f7c2a5c-2ba1-4eaf-a1a3-1a1f7a0cec01
+
+	measure 'Unprofitable States' = COUNTROWS ( FILTER ( VALUES ( DimGeography[State] ), [Total Profit] < 0 ) )
+		formatString: #,0
+		lineageTag: 2c85783a-0a1c-4a94-ba15-8e948053c18f
+
+	measure 'Top State' = MAXX ( TOPN ( 1, VALUES ( DimGeography[State] ), [Total Sales] ), DimGeography[State] )
+		lineageTag: add3b2bc-f111-4461-81e8-c9f20bde2397
+
+	measure 'Top Sub-category' = MAXX ( TOPN ( 1, VALUES ( DimProduct[SubCategory] ), [Total Profit] ), DimProduct[SubCategory] )
+		lineageTag: 3492ebcf-d90b-4e19-a500-2ba528b576fd
+
+	measure 'Best Month' = MAXX ( TOPN ( 1, VALUES ( DimDate[YearMonth] ), [Total Sales] ), DimDate[YearMonth] )
+		lineageTag: c298dbb6-07ba-469e-8abf-e9205fa733d7
+
+	measure 'Cumulative Sales %' = VAR r = MAX ( DimCustomer[Sales Rank] ) RETURN DIVIDE ( CALCULATE ( [Total Sales], REMOVEFILTERS ( DimCustomer ), DimCustomer[Sales Rank] <= r ), CALCULATE ( [Total Sales], REMOVEFILTERS ( DimCustomer ) ) )
+		formatString: 0.0%
+		lineageTag: fcee83d9-48e8-41ed-a861-e48329e08974
+
+	measure 'Profit Color' = IF ( [Total Profit] < 0, "#FB7185", "#22D3EE" )
+		lineageTag: c2a656cd-4b8f-4f58-9fff-30e5e984b57d
+
+	measure 'KPI Total Sales' = COALESCE ( [Total Sales], 0 )
+		formatString: \$#,0
+		displayFolder: KPI cards
+		lineageTag: 6923a78b-34d4-4e07-bbbf-f881024f3cb1
+
+	measure 'KPI Total Profit' = COALESCE ( [Total Profit], 0 )
+		formatString: \$#,0
+		displayFolder: KPI cards
+		lineageTag: 074701f2-75cd-414c-9e99-f9ba410eae36
+
+	measure 'KPI Profit Margin %' = COALESCE ( [Profit Margin %], 0 )
+		formatString: 0.0%
+		displayFolder: KPI cards
+		lineageTag: 6c06f6dc-6cc3-43c9-8071-e1e5af044bc2
+
+	measure 'KPI Orders' = COALESCE ( [Orders], 0 )
+		formatString: #,0
+		displayFolder: KPI cards
+		lineageTag: e1d340bd-fa12-440c-9d71-c8a0fbd08c50
+
+	measure 'KPI Customers' = COALESCE ( [Customers], 0 )
+		formatString: #,0
+		displayFolder: KPI cards
+		lineageTag: 3bfa489b-b63f-4a97-ad2b-25eecca85ab9
+
+	measure 'KPI Sales YoY %' = IF ( ISBLANK ( [Sales PY] ), "No prior year", FORMAT ( COALESCE ( [Sales YoY %], 0 ), "+0.0%;-0.0%;0.0%" ) )
+		displayFolder: KPI cards
+		lineageTag: 7708ca19-d56a-42ea-a04e-84596c41ff69
+
+	measure 'KPI Profit YoY %' = IF ( ISBLANK ( [Profit PY] ), "No prior year", FORMAT ( COALESCE ( [Profit YoY %], 0 ), "+0.0%;-0.0%;0.0%" ) )
+		displayFolder: KPI cards
+		lineageTag: b29b15b0-77a0-4f62-8dd7-38cc07994841
+
+	measure 'KPI Avg Order Value' = COALESCE ( [Avg Order Value], 0 )
+		formatString: \$#,0
+		displayFolder: KPI cards
+		lineageTag: c79a5e4f-5f3d-4dad-bf4b-c0b4d9f55e51
+
+	measure 'KPI Best Month' = COALESCE ( [Best Month], "No sales" )
+		displayFolder: KPI cards
+		lineageTag: fbb72475-08e5-4183-9bc8-6b81cb7f5362
+
+	measure 'KPI Products Sold' = COALESCE ( [Products Sold], 0 )
+		formatString: #,0
+		displayFolder: KPI cards
+		lineageTag: 6db095d8-5318-48d1-bbf7-a7ad23fa42f9
+
+	measure 'KPI Top Sub-category' = COALESCE ( [Top Sub-category], "No sales" )
+		displayFolder: KPI cards
+		lineageTag: 24fb3f62-f9be-4304-9342-8b77b3e17433
+
+	measure 'KPI Loss-Making Products' = COALESCE ( [Loss-Making Products], 0 )
+		formatString: #,0
+		displayFolder: KPI cards
+		lineageTag: d7ab654d-696d-4425-97ca-44c110183385
+
+	measure 'KPI Avg Discount' = COALESCE ( [Avg Discount], 0 )
+		formatString: 0.0%
+		displayFolder: KPI cards
+		lineageTag: becace34-e7d8-48c5-b9c9-9d2e9ab641ff
+
+	measure 'KPI Sales per Customer' = COALESCE ( [Sales per Customer], 0 )
+		formatString: \$#,0
+		displayFolder: KPI cards
+		lineageTag: f9276003-fa5b-42e5-9919-b5e7a8eb54fe
+
+	measure 'KPI Orders per Customer' = COALESCE ( [Orders per Customer], 0 )
+		formatString: 0.0
+		displayFolder: KPI cards
+		lineageTag: eba4fbd2-0dab-4635-8ca5-8174db2a3d0e
+
+	measure 'KPI Repeat Customer Rate %' = COALESCE ( [Repeat Customer Rate %], 0 )
+		formatString: 0.0%
+		displayFolder: KPI cards
+		lineageTag: 2704145d-2a34-4393-ab7e-31d48526cd89
+
+	measure 'KPI States Served' = COALESCE ( [States Served], 0 )
+		formatString: #,0
+		displayFolder: KPI cards
+		lineageTag: baf52e45-9488-4962-ada0-6545598a09f3
+
+	measure 'KPI Cities Served' = COALESCE ( [Cities Served], 0 )
+		formatString: #,0
+		displayFolder: KPI cards
+		lineageTag: 26e77582-6d9e-4a00-84bc-64450b2d5071
+
+	measure 'KPI Top State' = COALESCE ( [Top State], "No sales" )
+		displayFolder: KPI cards
+		lineageTag: 94b0e68f-222f-4037-a5d1-e0ebebb27dd6
+
+	measure 'KPI Unprofitable States' = COALESCE ( [Unprofitable States], 0 )
+		formatString: #,0
+		displayFolder: KPI cards
+		lineageTag: aea48804-ec9a-47f3-88af-7cc5b3af39a4
+
+	measure 'KPI High Discount Sales (>20%)' = COALESCE ( [High Discount Sales (>20%)], 0 )
+		formatString: \$#,0
+		displayFolder: KPI cards
+		lineageTag: 63def9c4-9302-4e4a-89fc-e30b97778c3a
+
+	measure 'KPI High Discount Profit (>20%)' = COALESCE ( [High Discount Profit (>20%)], 0 )
+		formatString: \$#,0
+		displayFolder: KPI cards
+		lineageTag: 54decf57-452c-41b5-8f24-512ce991683e
+
+	measure 'KPI Avg Ship Days' = COALESCE ( [Avg Ship Days], 0 )
+		formatString: 0.0
+		displayFolder: KPI cards
+		lineageTag: 6d4de596-6feb-4e1c-a5f7-044fc2afb679
+
+	column Dummy
+		dataType: string
+		isHidden
+		lineageTag: c98b2e69-c507-4c0a-909d-6a9e4ee15ea6
+		summarizeBy: none
+		sourceColumn: Dummy
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Dummy = text], {})
+				in
+				    Source
+

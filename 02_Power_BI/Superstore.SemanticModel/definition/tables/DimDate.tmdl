@@ -1,0 +1,96 @@
+table DimDate
+	lineageTag: 58267654-5fe5-436c-850e-da3dfb9727f2
+	dataCategory: Time
+
+	column DateKey
+		dataType: int64
+		isHidden
+		lineageTag: ecb91288-39ea-4b68-bb68-7530d9ed5df7
+		summarizeBy: none
+		sourceColumn: DateKey
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: c6f297cb-72a6-4095-b72d-ea7166e365a3
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		lineageTag: 8d690d47-67d9-408e-b53a-da7c2b169275
+		summarizeBy: none
+		sourceColumn: Year
+
+	column Quarter
+		dataType: string
+		lineageTag: 586cb882-d97c-44ac-9541-5beb7605fdc3
+		summarizeBy: none
+		sourceColumn: Quarter
+
+	column MonthNo
+		dataType: int64
+		isHidden
+		lineageTag: 3db0c3de-4555-4bb7-83d6-402f46980402
+		summarizeBy: none
+		sourceColumn: MonthNo
+
+	column MonthName
+		dataType: string
+		lineageTag: dd970ca7-d63e-4bc7-ae36-ee5088d6b4ae
+		summarizeBy: none
+		sourceColumn: MonthName
+		sortByColumn: MonthNo
+
+	column MonthShort
+		dataType: string
+		lineageTag: f97115a7-b69f-4b36-816f-1b48cfb13bb7
+		summarizeBy: none
+		sourceColumn: MonthShort
+		sortByColumn: MonthNo
+
+	column YearMonth
+		dataType: string
+		lineageTag: b7976977-2b0a-4fab-b8ed-a2b72d66bb63
+		summarizeBy: none
+		sourceColumn: YearMonth
+
+	column WeekdayNo
+		dataType: int64
+		isHidden
+		lineageTag: a1689f68-d835-4d8e-9ca7-4de15392653b
+		summarizeBy: none
+		sourceColumn: WeekdayNo
+
+	column Weekday
+		dataType: string
+		lineageTag: 3e28ed1c-3f22-4dc9-9a28-f13dd9ec34fe
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: WeekdayNo
+
+	column IsWeekend
+		dataType: int64
+		isHidden
+		lineageTag: a1d71ceb-dfed-4067-91d5-b35f977c6915
+		summarizeBy: none
+		sourceColumn: IsWeekend
+
+	column 'Month Start' = DATE ( YEAR ( DimDate[Date] ), MONTH ( DimDate[Date] ), 1 )
+		formatString: mmm yyyy
+		lineageTag: 29576f6c-017a-49f5-92c1-9fff404a4298
+		summarizeBy: none
+
+	partition DimDate = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\Superstore Sales Analytics\01_Data\Model\DimDate.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"DateKey", Int64.Type}, {"Date", type date}, {"Year", Int64.Type}, {"Quarter", type text}, {"MonthNo", Int64.Type}, {"MonthName", type text}, {"MonthShort", type text}, {"YearMonth", type text}, {"WeekdayNo", Int64.Type}, {"Weekday", type text}, {"IsWeekend", Int64.Type}}, "en-US")
+				in
+				    Typed
+

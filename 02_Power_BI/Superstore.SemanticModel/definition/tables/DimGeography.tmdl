@@ -1,0 +1,54 @@
+table DimGeography
+	lineageTag: c3fe62ac-d09e-4aac-b064-0ed661c6d467
+
+	column GeoKey
+		dataType: int64
+		isHidden
+		lineageTag: 0ab6a08d-2359-4d21-bb68-f2ef8698e14c
+		summarizeBy: none
+		sourceColumn: GeoKey
+
+	column PostalCode
+		dataType: string
+		lineageTag: 8a5eeb3d-3939-4d81-b362-0d94093d732e
+		dataCategory: PostalCode
+		summarizeBy: none
+		sourceColumn: PostalCode
+
+	column City
+		dataType: string
+		lineageTag: 9413b334-aeeb-4cc9-bef6-b4ec8247d77d
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: City
+
+	column State
+		dataType: string
+		lineageTag: be130b24-dd3a-4ba7-881c-f793df33bcbf
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State
+
+	column Region
+		dataType: string
+		lineageTag: 48b372f7-d3e9-4a08-8cde-d4c611e0f36a
+		summarizeBy: none
+		sourceColumn: Region
+
+	column Country
+		dataType: string
+		lineageTag: 79abb2c9-96f9-441d-92d7-ad645b4b3485
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: Country
+
+	partition DimGeography = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\Superstore Sales Analytics\01_Data\Model\DimGeography.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"GeoKey", Int64.Type}, {"PostalCode", type text}, {"City", type text}, {"State", type text}, {"Region", type text}, {"Country", type text}}, "en-US")
+				in
+				    Typed
+

@@ -1,0 +1,80 @@
+// ============================================================
+// Superstore — DAX measures (create in a "_Measures" table)
+// Model: FactSales + DimDate, DimCustomer, DimProduct, DimGeography, DimShipMode
+// ============================================================
+
+// ---------- Core ----------
+Total Sales      = SUM ( FactSales[Sales] )
+Total Profit     = SUM ( FactSales[Profit] )
+Total Quantity   = SUM ( FactSales[Quantity] )
+Profit Margin %  = DIVIDE ( [Total Profit], [Total Sales] )
+Orders           = DISTINCTCOUNT ( FactSales[OrderID] )
+Customers        = DISTINCTCOUNT ( FactSales[CustomerKey] )
+Avg Order Value  = DIVIDE ( [Total Sales], [Orders] )
+Avg Discount     = AVERAGE ( FactSales[Discount] )
+Avg Ship Days    = AVERAGE ( FactSales[ShipDays] )
+
+// ---------- Time intelligence (DimDate marked as date table) ----------
+Sales PY         = CALCULATE ( [Total Sales],  SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+Profit PY        = CALCULATE ( [Total Profit], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+Sales YoY %      = DIVIDE ( [Total Sales] - [Sales PY], [Sales PY] )
+Profit YoY %     = DIVIDE ( [Total Profit] - [Profit PY], [Profit PY] )
+Sales YTD        = TOTALYTD ( [Total Sales], DimDate[Date] )
+Sales Running Total =
+    CALCULATE ( [Total Sales], FILTER ( ALL ( DimDate[Date] ), DimDate[Date] <= MAX ( DimDate[Date] ) ) )
+
+// ---------- Inactive relationship: analyse by ship date ----------
+Sales by Ship Date =
+    CALCULATE ( [Total Sales], USERELATIONSHIP ( DimDate[DateKey], FactSales[ShipDateKey] ) )
+
+// ---------- Customers ----------
+Sales per Customer = DIVIDE ( [Total Sales], [Customers] )
+Repeat Customers =
+    COUNTROWS ( FILTER ( VALUES ( FactSales[CustomerKey] ), CALCULATE ( [Orders] ) > 1 ) )
+Repeat Customer Rate % = DIVIDE ( [Repeat Customers], [Customers] )
+New Customers =
+    VAR CurMin = MIN ( DimDate[Date] )
+    VAR CurMax = MAX ( DimDate[Date] )
+    RETURN COUNTROWS (
+        FILTER ( VALUES ( FactSales[CustomerKey] ),
+            VAR FirstBuy = CALCULATE ( MIN ( FactSales[OrderDateKey] ), ALL ( DimDate ) )
+            RETURN FirstBuy >= VALUE ( FORMAT ( CurMin, "yyyymmdd" ) ) && FirstBuy <= VALUE ( FORMAT ( CurMax, "yyyymmdd" ) ) ) )
+
+// ---------- Profitability ----------
+Loss Sales    = CALCULATE ( [Total Sales],  FactSales[Profit] < 0 )
+Loss Amount   = CALCULATE ( [Total Profit], FactSales[Profit] < 0 )
+High Discount Sales (>20%)  = CALCULATE ( [Total Sales],  FactSales[Discount] > 0.2 )
+High Discount Profit (>20%) = CALCULATE ( [Total Profit], FactSales[Discount] > 0.2 )
+Loss-Making Products =
+    COUNTROWS ( FILTER ( VALUES ( DimProduct[ProductKey] ), [Total Profit] < 0 ) )
+
+// ---------- Used by the report pages (see 04_Docs/Manual_Build_Guide.md) ----------
+Orders per Customer  = DIVIDE ( [Orders], [Customers] )
+Returning Customers  = [Customers] - [New Customers]
+Products Sold        = DISTINCTCOUNT ( FactSales[ProductKey] )
+States Served        = CALCULATE ( DISTINCTCOUNT ( DimGeography[State] ), FactSales )
+Cities Served        = CALCULATE ( COUNTROWS ( SUMMARIZE ( FactSales, DimGeography[City], DimGeography[State] ) ) )
+Unprofitable States  = COUNTROWS ( FILTER ( VALUES ( DimGeography[State] ), [Total Profit] < 0 ) )
+Top State            = FIRSTNONBLANK ( TOPN ( 1, VALUES ( DimGeography[State] ), [Total Sales] ), 1 )
+Top Sub-category     = FIRSTNONBLANK ( TOPN ( 1, VALUES ( DimProduct[SubCategory] ), [Total Profit] ), 1 )
+Best Month =
+    VAR T = TOPN ( 1, SUMMARIZE ( FactSales, DimDate[YearMonth] ), [Total Sales] )
+    RETURN FORMAT ( DATEVALUE ( MAXX ( T, DimDate[YearMonth] ) & "-01" ), "mmm yyyy" )
+Cumulative Sales % =
+    VAR R = MAX ( DimCustomer[Sales Rank] )
+    RETURN DIVIDE (
+        CALCULATE ( [Total Sales], FILTER ( ALL ( DimCustomer ), DimCustomer[Sales Rank] <= R ) ),
+        CALCULATE ( [Total Sales], ALL ( DimCustomer ) ) )
+
+// ---------- Calculated COLUMNS (Table tools → New column) ----------
+// In DimCustomer:
+// Sales Rank = RANKX ( DimCustomer, CALCULATE ( SUM ( FactSales[Sales] ) ), , DESC, DENSE )
+// In FactSales:
+// Discount Band = SWITCH ( TRUE (), FactSales[Discount] = 0, "No discount", FactSales[Discount] <= 0.2, "1–20%", FactSales[Discount] <= 0.4, "21–40%", "41–80%" )
+
+// ---------- Ranking / formatting helpers ----------
+Product Rank by Sales = RANKX ( ALL ( DimProduct[ProductName] ), [Total Sales], , DESC, DENSE )
+Profit Color = IF ( [Total Profit] < 0, "#D03B3B", "#2A78D6" )
+KPI Sales Label =
+    FORMAT ( [Total Sales], "$#,0" ) & "  " &
+    IF ( [Sales YoY %] >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( [Sales YoY %] ), "0.0%" )
